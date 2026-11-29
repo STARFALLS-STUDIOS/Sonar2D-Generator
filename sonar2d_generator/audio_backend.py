@@ -27,7 +27,7 @@ def get_audio_pipeline():
     except ImportError as exc:
         raise RuntimeError(
             "Sound generation is optional. Install MOSS-SoundEffect-v2 using the optional setup cell "
-            "in Soñar2D_Generator_Colab.ipynb, restart the runtime if prompted, and try again."
+            "in Soñar2D Generator_AI_Colab.ipynb, restart the runtime if prompted, and try again."
         ) from exc
 
     if not torch.cuda.is_available():

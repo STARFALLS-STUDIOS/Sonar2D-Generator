@@ -1,12 +1,12 @@
 # STARFALLS STUDIOS NOTICE
 
-Soñar2D Generator
+**Project:** Soñar2D Generator  
+**Copyright:** © 2026 STARFALLS STUDIOS
 
-Copyright © 2026 STARFALLS STUDIOS
+- Software source code: GNU GPL version 3.0 only — see `LICENSE-CODE`.
+- Original non-code creative assets: CC BY-SA 4.0 — see `LICENSE-ASSETS`.
+- Third-party libraries, model checkpoints, datasets, and other external materials
+  retain their own upstream terms and are not relicensed by this repository.
 
-Code: GPLv3 — see `LICENSE-CODE`.
-Original creative assets: CC BY-SA 4.0 — see `LICENSE-ASSETS`.
-
-This notice does not change the license of third-party software, models,
-weights, datasets, or other materials incorporated or downloaded by the
-application.
+The project does not bundle AI model checkpoints. Check each checkpoint's current
+upstream model card and terms before downloading or using it.

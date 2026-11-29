@@ -662,9 +662,9 @@ def apply_sam2_mask(reference_image: Image.Image | None, masks, selected_index: 
 
 
 def build_ui() -> gr.Blocks:
-    with gr.Blocks(title="Soñar2D Generator v0.11 — GPLv3 (code); CC BY-SA 4.0 (original assets)") as demo:
+    with gr.Blocks(title="Soñar2D Generator v0.13.1") as demo:
         gr.Markdown(
-            "# Soñar2D Generator v0.11\n"
+            "# Soñar2D Generator v0.13.1\n"
             "### One image → rigged or AI-generated motion → color + stable normals → motion-aware sound"
         )
         gr.Markdown(
@@ -672,8 +672,9 @@ def build_ui() -> gr.Blocks:
             "Pose-guided 2D rig deforms an editable sprite; use the AI hidden-part reconstruction panel first "
             "to generate plausible missing limbs or surfaces inside a painted mask. Foliage mode pins the root and simulates periodic wind. "
             "Weapon handling supports painted foreground hand cutouts; mount mode supports one mount and up to four separately uploaded riders.\n\n"
-            "> **Licensing:** GPLv3 (code); CC BY-SA 4.0 (original assets) applies to this application only. The default I2VGen-XL model has a separate "
-            "research/non-commercial-use notice; read `docs/MODEL_LICENSES.md` before use."
+            "> **Licensing:** software code is GPLv3; original non-code creative assets are CC BY-SA 4.0. "
+            "Downloaded checkpoints are third-party materials with separate upstream terms. Review each model card "
+            "and usage restrictions before downloading or using a checkpoint."
         )
         with gr.Row():
             with gr.Column(scale=1):
@@ -718,8 +719,8 @@ def build_ui() -> gr.Blocks:
                 "the visible context. In **Behind original** mode, the generated part is layered under your original "
                 "transparent sprite so the torso/foreground remains on top. Use **Replace masked region** for direct repairs.\n\n"
                 "> One image cannot reveal the true unseen geometry. The model makes a best-effort visual reconstruction; "
-                "review it before rigging. This optional model has separate CreativeML OpenRAIL-M terms and a research-use "
-                "notice; see `docs/MODEL_LICENSES.md`."
+                "review it before rigging. This optional checkpoint is third-party material and is not covered by the "
+                "project licenses. Review its current upstream model card and terms before use."
             )
             reconstruction_editor = gr.ImageEditor(
                 label="Mask editor — paint over the missing part in magenta",
@@ -1075,4 +1076,4 @@ def build_ui() -> gr.Blocks:
 demo = build_ui()
 
 if __name__ == "__main__":
-    demo.queue(max_size=1).launch(share=True)
+    demo.queue(max_size=1).launch()

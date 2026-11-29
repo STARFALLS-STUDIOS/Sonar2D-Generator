@@ -36,4 +36,4 @@ The tool does not yet automatically infer the mask, identify every hidden joint,
 
 ## Model terms
 
-The application is GPLv3 (code); CC BY-SA 4.0 (original assets); model weights keep their own terms. The selected Stable Diffusion inpainting repository declares CreativeML OpenRAIL-M and its model card describes the model as intended for research purposes. Read `MODEL_LICENSES.md` and the upstream model card before using the weights or generated outputs, particularly in a commercial game pipeline.
+The inpainting checkpoint is downloaded from a third-party model repository and is not included here. Its license, model-card conditions, and restrictions are separate from the project's code and asset licenses. Check the current upstream model card and terms before downloading, redistributing, or using the checkpoint, especially in a commercial workflow. See [`README-LICENSING.md`](../README-LICENSING.md) for the project's own license split.

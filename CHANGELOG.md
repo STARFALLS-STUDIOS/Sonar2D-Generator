@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.13.1 — packaging, repository metadata and documentation repair
+
+- Aligned the Python distribution name and package version with Soñar2D Generator v0.13.1.
+- Declared the core runtime dependencies and optional AI/background-removal extras in `pyproject.toml`.
+- Corrected the source-distribution manifest and Colab notebook filename.
+- Updated the Colab notebook to clone the STARFALLS STUDIOS repository directly and refresh an existing checkout.
+- Removed broken references to the deleted model-license document; clarified that external models keep their own upstream terms.
+- Replaced the abbreviated code-license notice with the complete GPLv3 text and clarified the separate code/assets license boundary.
+- Updated citation metadata, application UI version labels, and automated release-integrity tests.
+- Aligned the importable package version with the release; local Gradio launch no longer creates a public share link by default (Colab launch remains explicit).
+- Removed generated Python bytecode and pytest/build caches from the release archive.
+
+
 ## v0.11.0 — dark rooms, carried torch lighting and selective normals
 
 - Added per-room `dark_room` and normalized `ambient_color` settings to Level Forge room graphs.

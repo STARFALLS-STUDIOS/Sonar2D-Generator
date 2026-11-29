@@ -33,4 +33,4 @@ Example:
 0.90 | 0.60 | armor plates and torn cloth rattling during a sprint
 ```
 
-The application validates each cue against the exported clip duration, writes individual WAV files, mixes overlapping cues and muxes the soundtrack into the MP4. See [`MODEL_LICENSES.md`](MODEL_LICENSES.md) for the model backend's license and Colab T4 caveats.
+The application validates each cue against the exported clip duration, writes individual WAV files, mixes overlapping cues and muxes the soundtrack into the MP4. The optional sound model is a third-party component; review its current upstream license, model card, setup requirements, and usage restrictions before installing or using it. See [`README-LICENSING.md`](../README-LICENSING.md) for the project license split.

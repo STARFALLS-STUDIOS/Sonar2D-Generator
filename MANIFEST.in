@@ -1,8 +1,9 @@
-include README.md LICENSE NOTICE.md CHANGELOG.md CONTRIBUTING.md CITATION.cff
+include README.md
+include LICENSE-CODE LICENSE-ASSETS NOTICE.md README-LICENSING.md
+include CHANGELOG.md CONTRIBUTING.md CITATION.cff pyproject.toml
+include requirements-colab.txt requirements-test.txt requirements-background-removal.txt
+include Soñar2D*ipynb
 recursive-include docs *.md
 recursive-include examples *.json
-include Soñar2D_Generator_Colab.ipynb
-include requirements-colab.txt requirements-test.txt requirements-background-removal.txt
-
 recursive-include sonar2d_generator *.py
 recursive-include tests *.py
