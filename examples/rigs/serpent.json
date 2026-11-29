@@ -1,0 +1,69 @@
+{
+  "profile": "Serpent",
+  "root": "body_0",
+  "nodes": [
+    {
+      "name": "body_0",
+      "parent": null,
+      "x": 0.76,
+      "y": 0.54,
+      "role": "root"
+    },
+    {
+      "name": "body_1",
+      "parent": "body_0",
+      "x": 0.685,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_2",
+      "parent": "body_1",
+      "x": 0.61,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_3",
+      "parent": "body_2",
+      "x": 0.535,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_4",
+      "parent": "body_3",
+      "x": 0.46,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_5",
+      "parent": "body_4",
+      "x": 0.385,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_6",
+      "parent": "body_5",
+      "x": 0.31000000000000005,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "body_7",
+      "parent": "body_6",
+      "x": 0.235,
+      "y": 0.54,
+      "role": "spine"
+    },
+    {
+      "name": "head",
+      "parent": "body_7",
+      "x": 0.13,
+      "y": 0.52,
+      "role": "head"
+    }
+  ]
+}

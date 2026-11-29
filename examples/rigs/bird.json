@@ -1,0 +1,90 @@
+{
+  "profile": "Bird",
+  "root": "body",
+  "nodes": [
+    {
+      "name": "body",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.53,
+      "role": "root"
+    },
+    {
+      "name": "neck",
+      "parent": "body",
+      "x": 0.64,
+      "y": 0.45,
+      "role": "joint"
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0.74,
+      "y": 0.38,
+      "role": "head"
+    },
+    {
+      "name": "left_wing",
+      "parent": "body",
+      "x": 0.43,
+      "y": 0.43,
+      "role": "wing"
+    },
+    {
+      "name": "left_wing_tip",
+      "parent": "left_wing",
+      "x": 0.31,
+      "y": 0.3,
+      "role": "wing_tip"
+    },
+    {
+      "name": "right_wing",
+      "parent": "body",
+      "x": 0.56,
+      "y": 0.43,
+      "role": "wing"
+    },
+    {
+      "name": "right_wing_tip",
+      "parent": "right_wing",
+      "x": 0.69,
+      "y": 0.3,
+      "role": "wing_tip"
+    },
+    {
+      "name": "tail",
+      "parent": "body",
+      "x": 0.35,
+      "y": 0.58,
+      "role": "tail"
+    },
+    {
+      "name": "left_leg",
+      "parent": "body",
+      "x": 0.46,
+      "y": 0.64,
+      "role": "leg"
+    },
+    {
+      "name": "left_foot",
+      "parent": "left_leg",
+      "x": 0.44,
+      "y": 0.86,
+      "role": "foot"
+    },
+    {
+      "name": "right_leg",
+      "parent": "body",
+      "x": 0.55,
+      "y": 0.64,
+      "role": "leg"
+    },
+    {
+      "name": "right_foot",
+      "parent": "right_leg",
+      "x": 0.57,
+      "y": 0.86,
+      "role": "foot"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "profile": "Hinged prop",
+  "root": "base",
+  "nodes": [
+    {
+      "name": "base",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.75,
+      "role": "root"
+    },
+    {
+      "name": "hinge",
+      "parent": "base",
+      "x": 0.5,
+      "y": 0.5,
+      "role": "hinge"
+    },
+    {
+      "name": "lid_tip",
+      "parent": "hinge",
+      "x": 0.85,
+      "y": 0.43,
+      "role": "lid"
+    }
+  ]
+}

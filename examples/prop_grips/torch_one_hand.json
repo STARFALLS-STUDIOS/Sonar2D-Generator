@@ -1,0 +1,11 @@
+{
+  "name": "Torch",
+  "handling": "Right hand",
+  "primary_grip": [
+    0.5,
+    0.82
+  ],
+  "secondary_grip": null,
+  "angle_offset_degrees": 0,
+  "notes": "Place the grip near the lower handle end."
+}

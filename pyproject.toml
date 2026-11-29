@@ -1,0 +1,16 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sonar2d_generator-ai"
+version = "0.11.0"
+description = "GPLv3 (code); CC BY-SA 4.0 (original assets) 2D sprite animation and AI-assisted 64-room Godot 3.x/4.x world generation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "GPLv3 (code); CC BY-SA 4.0 (original assets)" }
+authors = [{ name = "Soñar2D Generator contributors" }]
+
+[tool.setuptools]
+packages = ["sonar2d_generator"]
+py-modules = ["app"]

@@ -1,0 +1,11 @@
+{
+  "name": "One-handed sword",
+  "handling": "Right hand",
+  "primary_grip": [
+    0.12,
+    0.5
+  ],
+  "secondary_grip": null,
+  "angle_offset_degrees": 0,
+  "notes": "Set primary point on the center of the handle where the palm closes."
+}

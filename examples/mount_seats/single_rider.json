@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "coordinate_space": "normalized mount canvas",
+  "seats": [
+    {
+      "name": "rider_1",
+      "x": 0.56,
+      "y": 0.34,
+      "rider_anchor": [
+        0.5,
+        0.56
+      ],
+      "scale": 0.52,
+      "rotation": 0.0,
+      "z_order": 10
+    }
+  ]
+}

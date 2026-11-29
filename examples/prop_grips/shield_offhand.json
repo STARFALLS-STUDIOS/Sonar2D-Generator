@@ -1,0 +1,11 @@
+{
+  "name": "Shield",
+  "handling": "Offhand / shield",
+  "primary_grip": [
+    0.78,
+    0.5
+  ],
+  "secondary_grip": null,
+  "angle_offset_degrees": 0,
+  "notes": "Place the grip point on the inner handle/strap near the left hand."
+}

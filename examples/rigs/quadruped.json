@@ -1,0 +1,125 @@
+{
+  "profile": "Quadruped",
+  "root": "torso",
+  "nodes": [
+    {
+      "name": "torso",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.5,
+      "role": "root"
+    },
+    {
+      "name": "neck",
+      "parent": "torso",
+      "x": 0.68,
+      "y": 0.43,
+      "role": "joint"
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0.8,
+      "y": 0.38,
+      "role": "head"
+    },
+    {
+      "name": "tail_1",
+      "parent": "torso",
+      "x": 0.34,
+      "y": 0.46,
+      "role": "tail"
+    },
+    {
+      "name": "tail_2",
+      "parent": "tail_1",
+      "x": 0.2,
+      "y": 0.42,
+      "role": "tail"
+    },
+    {
+      "name": "front_left_hip",
+      "parent": "torso",
+      "x": 0.66,
+      "y": 0.54,
+      "role": "leg_front"
+    },
+    {
+      "name": "front_left_knee",
+      "parent": "front_left_hip",
+      "x": 0.7,
+      "y": 0.7,
+      "role": "knee"
+    },
+    {
+      "name": "front_left_foot",
+      "parent": "front_left_knee",
+      "x": 0.73,
+      "y": 0.88,
+      "role": "foot"
+    },
+    {
+      "name": "front_right_hip",
+      "parent": "torso",
+      "x": 0.62,
+      "y": 0.53,
+      "role": "leg_front"
+    },
+    {
+      "name": "front_right_knee",
+      "parent": "front_right_hip",
+      "x": 0.65,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "front_right_foot",
+      "parent": "front_right_knee",
+      "x": 0.68,
+      "y": 0.88,
+      "role": "foot"
+    },
+    {
+      "name": "rear_left_hip",
+      "parent": "torso",
+      "x": 0.36,
+      "y": 0.53,
+      "role": "leg_rear"
+    },
+    {
+      "name": "rear_left_knee",
+      "parent": "rear_left_hip",
+      "x": 0.31,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "rear_left_foot",
+      "parent": "rear_left_knee",
+      "x": 0.28,
+      "y": 0.88,
+      "role": "foot"
+    },
+    {
+      "name": "rear_right_hip",
+      "parent": "torso",
+      "x": 0.4,
+      "y": 0.54,
+      "role": "leg_rear"
+    },
+    {
+      "name": "rear_right_knee",
+      "parent": "rear_right_hip",
+      "x": 0.36,
+      "y": 0.7,
+      "role": "knee"
+    },
+    {
+      "name": "rear_right_foot",
+      "parent": "rear_right_knee",
+      "x": 0.33,
+      "y": 0.88,
+      "role": "foot"
+    }
+  ]
+}

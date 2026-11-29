@@ -1,0 +1,33 @@
+{
+  "layout_name": "Blue Bamboo Caverns",
+  "tile_size": 32,
+  "rooms": [
+    {
+      "id": "rain_entrance",
+      "name": "Rain Entrance",
+      "ref_index": 0,
+      "world": [0, 0],
+      "terrain_polygons": [
+        [[0.0, 0.84], [0.22, 0.84], [0.30, 0.73], [0.48, 0.73], [0.56, 0.84], [1.0, 0.84], [1.0, 1.0], [0.0, 1.0]]
+      ],
+      "hazard_polygons": [],
+      "spawn": [0.08, 0.74]
+    },
+    {
+      "id": "blue_grove",
+      "name": "Blue Bamboo Grove",
+      "ref_index": 1,
+      "world": [1, 0],
+      "terrain_polygons": [
+        [[0.0, 0.86], [0.18, 0.86], [0.18, 0.70], [0.38, 0.70], [0.38, 0.86], [0.72, 0.86], [0.82, 0.76], [1.0, 0.76], [1.0, 1.0], [0.0, 1.0]]
+      ],
+      "hazard_polygons": [
+        [[0.48, 0.90], [0.66, 0.90], [0.66, 0.98], [0.48, 0.98]]
+      ],
+      "spawn": [0.08, 0.76]
+    }
+  ],
+  "connections": [
+    {"from": "rain_entrance", "to": "blue_grove", "direction": "right"}
+  ]
+}

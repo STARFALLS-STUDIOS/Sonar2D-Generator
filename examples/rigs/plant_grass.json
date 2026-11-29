@@ -1,0 +1,69 @@
+{
+  "profile": "Plant / grass",
+  "root": "root",
+  "nodes": [
+    {
+      "name": "root",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.94,
+      "role": "root"
+    },
+    {
+      "name": "stem_1",
+      "parent": "root",
+      "x": 0.5,
+      "y": 0.72,
+      "role": "stem"
+    },
+    {
+      "name": "stem_2",
+      "parent": "stem_1",
+      "x": 0.51,
+      "y": 0.48,
+      "role": "stem"
+    },
+    {
+      "name": "stem_3",
+      "parent": "stem_2",
+      "x": 0.52,
+      "y": 0.24,
+      "role": "stem"
+    },
+    {
+      "name": "blade_left",
+      "parent": "stem_2",
+      "x": 0.35,
+      "y": 0.35,
+      "role": "leaf"
+    },
+    {
+      "name": "blade_left_tip",
+      "parent": "blade_left",
+      "x": 0.2,
+      "y": 0.15,
+      "role": "leaf_tip"
+    },
+    {
+      "name": "blade_right",
+      "parent": "stem_2",
+      "x": 0.65,
+      "y": 0.36,
+      "role": "leaf"
+    },
+    {
+      "name": "blade_right_tip",
+      "parent": "blade_right",
+      "x": 0.83,
+      "y": 0.14,
+      "role": "leaf_tip"
+    },
+    {
+      "name": "top_leaf",
+      "parent": "stem_3",
+      "x": 0.6,
+      "y": 0.08,
+      "role": "leaf_tip"
+    }
+  ]
+}

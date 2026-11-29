@@ -1,0 +1,14 @@
+{
+  "name": "Rifle",
+  "handling": "Two-handed grip",
+  "primary_grip": [
+    0.28,
+    0.6
+  ],
+  "secondary_grip": [
+    0.66,
+    0.6
+  ],
+  "angle_offset_degrees": 0,
+  "notes": "Align primary grip with the trigger/stock hand and secondary grip with the foregrip hand."
+}

@@ -1,0 +1,9 @@
+{
+  "keyframes": [
+    {"frame": 0, "angles": {"left_hip": -25, "right_hip": 25, "left_shoulder": 18, "right_shoulder": -18}},
+    {"frame": 4, "angles": {"left_hip": 0, "right_hip": 0, "left_knee": 32, "right_knee": 32}},
+    {"frame": 8, "angles": {"left_hip": 25, "right_hip": -25, "left_shoulder": -18, "right_shoulder": 18}},
+    {"frame": 12, "angles": {"left_hip": 0, "right_hip": 0, "left_knee": 32, "right_knee": 32}},
+    {"frame": 15, "angles": {"left_hip": -25, "right_hip": 25, "left_shoulder": 18, "right_shoulder": -18}}
+  ]
+}

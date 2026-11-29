@@ -1,0 +1,55 @@
+{
+  "profile": "Fish",
+  "root": "body",
+  "nodes": [
+    {
+      "name": "body",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.52,
+      "role": "root"
+    },
+    {
+      "name": "head",
+      "parent": "body",
+      "x": 0.72,
+      "y": 0.48,
+      "role": "head"
+    },
+    {
+      "name": "tail_1",
+      "parent": "body",
+      "x": 0.32,
+      "y": 0.53,
+      "role": "tail"
+    },
+    {
+      "name": "tail_2",
+      "parent": "tail_1",
+      "x": 0.18,
+      "y": 0.51,
+      "role": "tail"
+    },
+    {
+      "name": "tail_fin",
+      "parent": "tail_2",
+      "x": 0.08,
+      "y": 0.49,
+      "role": "fin"
+    },
+    {
+      "name": "top_fin",
+      "parent": "body",
+      "x": 0.49,
+      "y": 0.38,
+      "role": "fin"
+    },
+    {
+      "name": "bottom_fin",
+      "parent": "body",
+      "x": 0.48,
+      "y": 0.66,
+      "role": "fin"
+    }
+  ]
+}

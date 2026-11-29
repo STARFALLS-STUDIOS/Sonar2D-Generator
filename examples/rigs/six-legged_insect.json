@@ -1,0 +1,160 @@
+{
+  "profile": "Six-legged insect",
+  "root": "thorax",
+  "nodes": [
+    {
+      "name": "thorax",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.52,
+      "role": "root"
+    },
+    {
+      "name": "head",
+      "parent": "thorax",
+      "x": 0.68,
+      "y": 0.47,
+      "role": "head"
+    },
+    {
+      "name": "antenna_l",
+      "parent": "head",
+      "x": 0.75,
+      "y": 0.37,
+      "role": "antenna"
+    },
+    {
+      "name": "antenna_r",
+      "parent": "head",
+      "x": 0.72,
+      "y": 0.39,
+      "role": "antenna"
+    },
+    {
+      "name": "left_leg1_hip",
+      "parent": "thorax",
+      "x": 0.39,
+      "y": 0.55,
+      "role": "leg_1"
+    },
+    {
+      "name": "left_leg1_knee",
+      "parent": "left_leg1_hip",
+      "x": 0.29000000000000004,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "left_leg1_foot",
+      "parent": "left_leg1_knee",
+      "x": 0.2,
+      "y": 0.84,
+      "role": "foot"
+    },
+    {
+      "name": "left_leg2_hip",
+      "parent": "thorax",
+      "x": 0.5,
+      "y": 0.55,
+      "role": "leg_2"
+    },
+    {
+      "name": "left_leg2_knee",
+      "parent": "left_leg2_hip",
+      "x": 0.4,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "left_leg2_foot",
+      "parent": "left_leg2_knee",
+      "x": 0.31,
+      "y": 0.84,
+      "role": "foot"
+    },
+    {
+      "name": "left_leg3_hip",
+      "parent": "thorax",
+      "x": 0.61,
+      "y": 0.55,
+      "role": "leg_3"
+    },
+    {
+      "name": "left_leg3_knee",
+      "parent": "left_leg3_hip",
+      "x": 0.51,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "left_leg3_foot",
+      "parent": "left_leg3_knee",
+      "x": 0.42,
+      "y": 0.84,
+      "role": "foot"
+    },
+    {
+      "name": "right_leg1_hip",
+      "parent": "thorax",
+      "x": 0.39,
+      "y": 0.55,
+      "role": "leg_1"
+    },
+    {
+      "name": "right_leg1_knee",
+      "parent": "right_leg1_hip",
+      "x": 0.49,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "right_leg1_foot",
+      "parent": "right_leg1_knee",
+      "x": 0.5800000000000001,
+      "y": 0.84,
+      "role": "foot"
+    },
+    {
+      "name": "right_leg2_hip",
+      "parent": "thorax",
+      "x": 0.5,
+      "y": 0.55,
+      "role": "leg_2"
+    },
+    {
+      "name": "right_leg2_knee",
+      "parent": "right_leg2_hip",
+      "x": 0.6,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "right_leg2_foot",
+      "parent": "right_leg2_knee",
+      "x": 0.69,
+      "y": 0.84,
+      "role": "foot"
+    },
+    {
+      "name": "right_leg3_hip",
+      "parent": "thorax",
+      "x": 0.61,
+      "y": 0.55,
+      "role": "leg_3"
+    },
+    {
+      "name": "right_leg3_knee",
+      "parent": "right_leg3_hip",
+      "x": 0.71,
+      "y": 0.69,
+      "role": "knee"
+    },
+    {
+      "name": "right_leg3_foot",
+      "parent": "right_leg3_knee",
+      "x": 0.8,
+      "y": 0.84,
+      "role": "foot"
+    }
+  ]
+}

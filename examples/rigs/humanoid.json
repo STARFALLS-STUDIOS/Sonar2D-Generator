@@ -1,0 +1,139 @@
+{
+  "profile": "Humanoid",
+  "root": "pelvis",
+  "nodes": [
+    {
+      "name": "pelvis",
+      "parent": null,
+      "x": 0.5,
+      "y": 0.56,
+      "role": "root"
+    },
+    {
+      "name": "spine",
+      "parent": "pelvis",
+      "x": 0.5,
+      "y": 0.43,
+      "role": "torso"
+    },
+    {
+      "name": "chest",
+      "parent": "spine",
+      "x": 0.5,
+      "y": 0.34,
+      "role": "torso"
+    },
+    {
+      "name": "neck",
+      "parent": "chest",
+      "x": 0.5,
+      "y": 0.27,
+      "role": "joint"
+    },
+    {
+      "name": "head",
+      "parent": "neck",
+      "x": 0.5,
+      "y": 0.19,
+      "role": "head"
+    },
+    {
+      "name": "left_shoulder",
+      "parent": "chest",
+      "x": 0.43,
+      "y": 0.36,
+      "role": "shoulder"
+    },
+    {
+      "name": "left_elbow",
+      "parent": "left_shoulder",
+      "x": 0.39,
+      "y": 0.47,
+      "role": "elbow"
+    },
+    {
+      "name": "left_wrist",
+      "parent": "left_elbow",
+      "x": 0.37,
+      "y": 0.56,
+      "role": "hand"
+    },
+    {
+      "name": "right_shoulder",
+      "parent": "chest",
+      "x": 0.57,
+      "y": 0.36,
+      "role": "shoulder"
+    },
+    {
+      "name": "right_elbow",
+      "parent": "right_shoulder",
+      "x": 0.62,
+      "y": 0.46,
+      "role": "elbow"
+    },
+    {
+      "name": "right_wrist",
+      "parent": "right_elbow",
+      "x": 0.64,
+      "y": 0.55,
+      "role": "hand"
+    },
+    {
+      "name": "left_hip",
+      "parent": "pelvis",
+      "x": 0.44,
+      "y": 0.59,
+      "role": "hip"
+    },
+    {
+      "name": "left_knee",
+      "parent": "left_hip",
+      "x": 0.42,
+      "y": 0.75,
+      "role": "knee"
+    },
+    {
+      "name": "left_ankle",
+      "parent": "left_knee",
+      "x": 0.4,
+      "y": 0.91,
+      "role": "foot"
+    },
+    {
+      "name": "left_toe",
+      "parent": "left_ankle",
+      "x": 0.45,
+      "y": 0.93,
+      "role": "foot_tip"
+    },
+    {
+      "name": "right_hip",
+      "parent": "pelvis",
+      "x": 0.56,
+      "y": 0.59,
+      "role": "hip"
+    },
+    {
+      "name": "right_knee",
+      "parent": "right_hip",
+      "x": 0.58,
+      "y": 0.75,
+      "role": "knee"
+    },
+    {
+      "name": "right_ankle",
+      "parent": "right_knee",
+      "x": 0.6,
+      "y": 0.91,
+      "role": "foot"
+    },
+    {
+      "name": "right_toe",
+      "parent": "right_ankle",
+      "x": 0.65,
+      "y": 0.93,
+      "role": "foot_tip"
+    }
+  ]
+}

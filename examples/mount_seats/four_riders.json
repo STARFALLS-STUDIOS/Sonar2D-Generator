@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "coordinate_space": "normalized mount canvas",
+  "seats": [
+    {
+      "name": "rider_1",
+      "x": 0.7,
+      "y": 0.31,
+      "rider_anchor": [
+        0.5,
+        0.56
+      ],
+      "scale": 0.41,
+      "rotation": 0.0,
+      "z_order": 10
+    },
+    {
+      "name": "rider_2",
+      "x": 0.53,
+      "y": 0.33,
+      "rider_anchor": [
+        0.5,
+        0.56
+      ],
+      "scale": 0.4,
+      "rotation": 0.0,
+      "z_order": 20
+    },
+    {
+      "name": "rider_3",
+      "x": 0.36,
+      "y": 0.35,
+      "rider_anchor": [
+        0.5,
+        0.56
+      ],
+      "scale": 0.39,
+      "rotation": 0.0,
+      "z_order": 30
+    },
+    {
+      "name": "rider_4",
+      "x": 0.19,
+      "y": 0.37,
+      "rider_anchor": [
+        0.5,
+        0.56
+      ],
+      "scale": 0.38,
+      "rotation": 0.0,
+      "z_order": 40
+    }
+  ]
+}
