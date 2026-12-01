@@ -3,6 +3,12 @@ from __future__ import annotations
 import sys
 from types import SimpleNamespace
 
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
+
+
 import numpy as np
 import pytest
 from PIL import Image
@@ -120,7 +126,6 @@ def test_intel_opencl_height_normal_kernel_is_opencl12_and_writes_rgba(monkeypat
 
 
 def test_intel_opencl_is_an_optional_extra_not_a_default_dependency():
-    import tomllib
     from pathlib import Path
     root = Path(__file__).resolve().parents[1]
     data = tomllib.loads((root / "pyproject.toml").read_text(encoding="utf-8"))

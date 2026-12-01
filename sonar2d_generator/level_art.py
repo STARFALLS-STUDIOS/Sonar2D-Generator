@@ -432,10 +432,22 @@ def generate_connected_room_extension(
         raise ValueError("Connected room extension max side must be between 256 and 768 pixels.")
     if not prompt.strip():
         raise ValueError("A connected room extension prompt is required.")
-    import torch
     working, mask, parent_box, child_box = _make_extension_canvas(parent_image, direction, max_side)
-    pipe = pipeline if pipeline is not None else _load_outpaint_pipeline()
-    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
+    if pipeline is None:
+        # Real model inference requires the configured PyTorch runtime.
+        import torch
+        pipe = _load_outpaint_pipeline()
+        generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
+    else:
+        # Injected pipelines are also used by lightweight integrations and tests.
+        # They may not need PyTorch at all, so do not make it a mandatory import.
+        pipe = pipeline
+        try:
+            import torch
+        except ModuleNotFoundError:
+            generator = None
+        else:
+            generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
     result = pipe(
         prompt=prompt,
         negative_prompt=(

@@ -8,3 +8,4 @@ opencv-contrib-python>=4.10; python_version < "3.14"
 opencv-contrib-python>=5.1.0.95; python_version >= "3.14"
 imageio>=2.34
 imageio-ffmpeg>=0.5
+tomli>=2.0.1; python_version < "3.11"
