@@ -1,5 +1,10 @@
 import json
 import re
+
+try:
+    import tomllib
+except ModuleNotFoundError:  # Python 3.10
+    import tomli as tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -14,6 +19,7 @@ def test_project_identity_and_version_are_current():
     gtk_app = (ROOT / "sonar2d_generator" / "gtk_app.py").read_text(encoding="utf-8")
     assert 'name = "sonar2d-generator"' in pyproject
     assert 'license = "GPL-3.0-only"' in pyproject
+    assert 'Development Status :: 3 - Alpha' in pyproject
     assert 'License :: OSI Approved' not in pyproject
     assert f'version = "{VERSION}"' in pyproject
     assert 'opencl-image = ["pyopencl>=2025.2.6"]' in pyproject
@@ -468,7 +474,6 @@ def test_numpy_dependency_has_no_pre_python314_upper_cap():
 
 
 def test_default_local_ai_extra_is_torch_free():
-    import tomllib
     project = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))["project"]
     ai = project["optional-dependencies"]["ai"]
     assert not any(item.lower().startswith(("torch", "accelerate")) for item in ai)
@@ -684,3 +689,12 @@ def test_public_alpha_release_links_and_workflow_match_project_version():
     assert "fail_on_unmatched_files: true" in release_workflow
     assert "softprops/action-gh-release@v3" in release_workflow
     assert "dist/*.deb" in release_workflow and "dist/SHA256SUMS" in release_workflow
+
+
+def test_python310_test_dependencies_and_toml_fallback_are_declared():
+    requirements = (ROOT / "requirements-test.txt").read_text(encoding="utf-8")
+    assert 'tomli>=2.0.1; python_version < "3.11"' in requirements
+    for filename in ("test_intel_opencl.py", "test_linux_package.py", "test_release_integrity.py"):
+        source = (ROOT / "tests" / filename).read_text(encoding="utf-8")
+        assert "except ModuleNotFoundError" in source
+        assert "import tomli as tomllib" in source

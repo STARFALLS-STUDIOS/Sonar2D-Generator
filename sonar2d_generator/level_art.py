@@ -224,14 +224,20 @@ def generate_environment_image(
         raise ValueError("Environment generation max side must be between 256 and 768 pixels.")
     if not prompt.strip():
         raise ValueError("A room environment prompt is required.")
-    import torch
     source = reference.convert("RGB")
     scale = min(1.0, float(max_side) / max(source.size))
     width = max(64, int(round(source.width * scale / 8.0)) * 8)
     height = max(64, int(round(source.height * scale / 8.0)) * 8)
     working = ImageOps.fit(source, (width, height), method=Image.Resampling.LANCZOS)
     pipe = pipeline if pipeline is not None else _load_art_pipeline()
-    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
+    try:
+        import torch
+    except ModuleNotFoundError:
+        if pipeline is None:
+            raise
+        generator = None
+    else:
+        generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
     result = pipe(
         prompt=prompt,
         negative_prompt="character, person, creature, interface, text, logo, watermark, blurry, low quality, inconsistent perspective",
@@ -432,10 +438,16 @@ def generate_connected_room_extension(
         raise ValueError("Connected room extension max side must be between 256 and 768 pixels.")
     if not prompt.strip():
         raise ValueError("A connected room extension prompt is required.")
-    import torch
     working, mask, parent_box, child_box = _make_extension_canvas(parent_image, direction, max_side)
     pipe = pipeline if pipeline is not None else _load_outpaint_pipeline()
-    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
+    try:
+        import torch
+    except ModuleNotFoundError:
+        if pipeline is None:
+            raise
+        generator = None
+    else:
+        generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
     result = pipe(
         prompt=prompt,
         negative_prompt=(

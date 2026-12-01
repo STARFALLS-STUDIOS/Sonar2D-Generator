@@ -1,6 +1,6 @@
 # Soñar2D Generator v0.24.1 — release audit
 
-**Status: Public Alpha release candidate.** This build is based on the complete v0.24.0 source ZIP from the project Library. It adds the system-requirements documentation, version-specific Linux installation instructions, and automated GitHub prerelease publishing for v0.24.1. The animation, normals, and Level Forge implementation is otherwise unchanged from v0.24.0.
+**Status: Public Alpha.** This build is based on the complete v0.24.0 source ZIP from the project Library. It adds the system-requirements documentation, version-specific Linux installation instructions, and automated GitHub prerelease publishing for v0.24.1. The animation, normals, and Level Forge implementation is otherwise unchanged from v0.24.0.
 
 ## Changes
 
@@ -12,14 +12,17 @@
 - Explained CUDA, ROCm, conditional MPS, OpenCL image-processing scope, first-run internet requirements, and the fact that Godot itself is only needed to open/run exported projects.
 - The RAM, VRAM, and disk figures are clearly labeled as planning guidance, not hard-coded guarantees or universal minimums.
 - Bumped app, Python package, GTK, Debian and citation metadata to `0.24.1` for this README update.
+- Fixed Python 3.10 test compatibility with a test-only `tomli` fallback; Python 3.11+ continues to use standard-library `tomllib`.
+- Made injected Level Forge pipelines testable without PyTorch; real locally loaded Diffusers pipelines retain seeded PyTorch generators.
+- Aligned package maturity metadata with the Public Alpha release.
 
 ## Verification
 
-- **335 automated tests passed** (`python -m pytest -q`), including README requirements, version-specific release-link and prerelease-workflow regression coverage, and all existing regression tests.
+- **336 automated tests passed** (`python -m pytest -q`), including README requirements, version-specific release-link and prerelease-workflow regression coverage, and all existing regression tests.
 - Python compilation passed for application modules and tests.
-- The source ZIP, Python wheel and Debian package were rebuilt from the v0.24.1 tree; wheel and Debian metadata were inspected.
-- SHA-256 checksums were generated for all three distributables.
-- The GitHub prerelease is created automatically only after the v0.24.1 source commit and matching tag are pushed. No GitHub publication is claimed by this local build.
+- The GitHub release workflow builds the Debian installer and tagged source archive from the tested v0.24.1 commit.
+- SHA-256 checksums are generated for the published Debian installer and source archive.
+- GitHub Actions publishes this tag as a Public Alpha prerelease only after the release test job succeeds; it is not marked as the stable latest release.
 
 ## Hardware qualification
 

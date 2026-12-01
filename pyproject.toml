@@ -13,7 +13,7 @@ license-files = ["LICENSE-CODE", "LICENSE-ASSETS", "NOTICE.md", "README-LICENSIN
 authors = [{ name = "STARFALLS STUDIOS" }]
 keywords = ["2D", "game-development", "sprite-animation", "Godot", "generative-AI", "Colab"]
 classifiers = [
-  "Development Status :: 4 - Beta",
+  "Development Status :: 3 - Alpha",
   "Intended Audience :: Developers",
   "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
@@ -50,7 +50,7 @@ ai = [
 background-removal = ["rembg[cpu]>=2.0.60", "onnxruntime>=1.18"]
 mocap = ["mediapipe>=1.1.0,<2"]
 opencl-image = ["pyopencl>=2025.2.6"]
-test = ["pytest>=8.0"]
+test = ["pytest>=8.0", "tomli>=2.0.1; python_version < '3.11'"]
 
 [project.scripts]
 sonar2d-gtk = "launch_gtk:main"
