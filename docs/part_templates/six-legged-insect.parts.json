@@ -1,0 +1,190 @@
+{
+  "version": 1,
+  "profile": "Six-legged insect",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "thorax",
+      "file": "thorax.png",
+      "bone": [
+        "thorax",
+        "head"
+      ],
+      "pivot_node": "thorax",
+      "z_order": 30,
+      "required": true
+    },
+    {
+      "name": "head",
+      "file": "head.png",
+      "bone": [
+        "thorax",
+        "head"
+      ],
+      "pivot_node": "thorax",
+      "z_order": 60,
+      "required": true
+    },
+    {
+      "name": "antenna_left",
+      "file": "antenna_left.png",
+      "bone": [
+        "head",
+        "antenna_l"
+      ],
+      "pivot_node": "head",
+      "z_order": 65,
+      "required": true
+    },
+    {
+      "name": "antenna_right",
+      "file": "antenna_right.png",
+      "bone": [
+        "head",
+        "antenna_r"
+      ],
+      "pivot_node": "head",
+      "z_order": 66,
+      "required": true
+    },
+    {
+      "name": "left_leg1_upper",
+      "file": "left_leg1_upper.png",
+      "bone": [
+        "left_leg1_hip",
+        "left_leg1_knee"
+      ],
+      "pivot_node": "left_leg1_hip",
+      "z_order": 14,
+      "required": true
+    },
+    {
+      "name": "left_leg2_upper",
+      "file": "left_leg2_upper.png",
+      "bone": [
+        "left_leg2_hip",
+        "left_leg2_knee"
+      ],
+      "pivot_node": "left_leg2_hip",
+      "z_order": 18,
+      "required": true
+    },
+    {
+      "name": "left_leg3_upper",
+      "file": "left_leg3_upper.png",
+      "bone": [
+        "left_leg3_hip",
+        "left_leg3_knee"
+      ],
+      "pivot_node": "left_leg3_hip",
+      "z_order": 22,
+      "required": true
+    },
+    {
+      "name": "right_leg1_upper",
+      "file": "right_leg1_upper.png",
+      "bone": [
+        "right_leg1_hip",
+        "right_leg1_knee"
+      ],
+      "pivot_node": "right_leg1_hip",
+      "z_order": 34,
+      "required": true
+    },
+    {
+      "name": "right_leg2_upper",
+      "file": "right_leg2_upper.png",
+      "bone": [
+        "right_leg2_hip",
+        "right_leg2_knee"
+      ],
+      "pivot_node": "right_leg2_hip",
+      "z_order": 38,
+      "required": true
+    },
+    {
+      "name": "right_leg3_upper",
+      "file": "right_leg3_upper.png",
+      "bone": [
+        "right_leg3_hip",
+        "right_leg3_knee"
+      ],
+      "pivot_node": "right_leg3_hip",
+      "z_order": 42,
+      "required": true
+    },
+    {
+      "name": "left_leg1_lower",
+      "file": "left_leg1_lower.png",
+      "bone": [
+        "left_leg1_knee",
+        "left_leg1_foot"
+      ],
+      "pivot_node": "left_leg1_knee",
+      "z_order": 12,
+      "required": true
+    },
+    {
+      "name": "left_leg2_lower",
+      "file": "left_leg2_lower.png",
+      "bone": [
+        "left_leg2_knee",
+        "left_leg2_foot"
+      ],
+      "pivot_node": "left_leg2_knee",
+      "z_order": 16,
+      "required": true
+    },
+    {
+      "name": "left_leg3_lower",
+      "file": "left_leg3_lower.png",
+      "bone": [
+        "left_leg3_knee",
+        "left_leg3_foot"
+      ],
+      "pivot_node": "left_leg3_knee",
+      "z_order": 20,
+      "required": true
+    },
+    {
+      "name": "right_leg1_lower",
+      "file": "right_leg1_lower.png",
+      "bone": [
+        "right_leg1_knee",
+        "right_leg1_foot"
+      ],
+      "pivot_node": "right_leg1_knee",
+      "z_order": 32,
+      "required": true
+    },
+    {
+      "name": "right_leg2_lower",
+      "file": "right_leg2_lower.png",
+      "bone": [
+        "right_leg2_knee",
+        "right_leg2_foot"
+      ],
+      "pivot_node": "right_leg2_knee",
+      "z_order": 36,
+      "required": true
+    },
+    {
+      "name": "right_leg3_lower",
+      "file": "right_leg3_lower.png",
+      "bone": [
+        "right_leg3_knee",
+        "right_leg3_foot"
+      ],
+      "pivot_node": "right_leg3_knee",
+      "z_order": 40,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

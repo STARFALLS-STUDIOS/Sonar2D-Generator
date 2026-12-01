@@ -8,12 +8,14 @@ from typing import Sequence
 
 from PIL import Image
 
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
+
 MODEL_ID = "ali-vilab/i2vgen-xl"
 _PIPE = None
 
 
 def get_pipeline():
-    """Load and cache the fp16 pipeline with CPU offload for Colab T4 GPUs."""
+    """Load the pipeline using the shared Auto/CPU/CUDA preference."""
     global _PIPE
     if _PIPE is not None:
         return _PIPE
@@ -21,19 +23,22 @@ def get_pipeline():
     import torch
     from diffusers import I2VGenXLPipeline
 
-    if not torch.cuda.is_available():
-        raise RuntimeError(
-            "CUDA GPU not detected. In Colab, choose Runtime > Change runtime type > T4 GPU."
-        )
-
+    device = get_compute_device(torch)
+    dtype = get_torch_dtype(torch, device)
+    load_kwargs = get_model_cache_kwargs()
+    if device == "cuda":
+        load_kwargs["variant"] = "fp16"
     _PIPE = I2VGenXLPipeline.from_pretrained(
         MODEL_ID,
-        torch_dtype=torch.float16,
-        variant="fp16",
+        torch_dtype=dtype,
         use_safetensors=True,
+        **load_kwargs,
     )
-    # This is the memory-saving path documented for I2VGen-XL by Diffusers.
-    _PIPE.enable_model_cpu_offload()
+    # CPU offload reduces VRAM on GPU; in forced CPU mode the whole model stays on CPU.
+    if device == "cuda":
+        _PIPE.enable_model_cpu_offload()
+    else:
+        _PIPE.to(device)
     if hasattr(_PIPE, "enable_vae_slicing"):
         _PIPE.enable_vae_slicing()
     if hasattr(_PIPE, "enable_vae_tiling"):
@@ -81,7 +86,7 @@ def generate_video_frames(
         raise ValueError("Use at least 50 inference steps; the model documentation warns that fewer DDIM steps can give poor results.")
 
     pipe = get_pipeline()
-    generator = torch.Generator(device="cuda").manual_seed(int(seed))
+    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed))
     result = pipe(
         prompt=prompt,
         negative_prompt=negative_prompt,

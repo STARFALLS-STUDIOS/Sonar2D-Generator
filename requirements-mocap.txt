@@ -1,0 +1,3 @@
+# Optional phone-video human pose tracking for the native Motion Capture page.
+# Pose Landmarker weights download on first use into the Soñar2D model cache.
+mediapipe>=1.1.0,<2

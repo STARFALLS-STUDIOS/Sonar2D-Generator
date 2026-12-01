@@ -1,0 +1,14 @@
+Package: sonar2d-generator
+Version: 0.24.1-1
+Section: graphics
+Priority: optional
+Architecture: amd64
+Maintainer: STARFALLS STUDIOS
+Depends: python3 (>= 3.10), python3-gi, python3-gi-cairo, python3-venv, gir1.2-gtk-4.0, gir1.2-adw-1, ca-certificates
+Recommends: x-terminal-emulator
+Description: 2D sprite animation, phone-video motion capture and game-world creation
+ Native GTK4/libadwaita desktop application for 2D sprite animation,
+ image reconstruction, phone-video pose retargeting, rigging, masks, normal maps, sound, and Godot
+ Level Forge projects. The first launch creates a per-user Python runtime
+ and lets the user select CPU, compatible NVIDIA CUDA, compatible AMD ROCm, optional verified image-processing acceleration, or skip PyTorch.
+ Model weights are downloaded on demand and are not bundled in this package.

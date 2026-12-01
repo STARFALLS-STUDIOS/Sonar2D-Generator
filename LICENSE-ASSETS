@@ -2,9 +2,11 @@ Creative Commons Attribution-ShareAlike 4.0 International (CC BY-SA 4.0)
 
 Copyright © 2026 STARFALLS STUDIOS
 
-Original, non-code creative assets authored by STARFALLS STUDIOS and distributed
-with this project are licensed under the Creative Commons Attribution-ShareAlike
-4.0 International License. You may share and adapt those assets, including for
+Original, non-code creative assets and model artifacts authored by STARFALLS
+STUDIOS and distributed with this project—including artwork, audio, writing,
+standalone prompt packs, original trained model weights/checkpoints, and other
+media files—are licensed under the Creative Commons Attribution-ShareAlike 4.0
+International License. You may share and adapt those assets, including for
 commercial purposes, provided you give appropriate credit, indicate changes,
 and distribute adaptations under the same license.
 
@@ -13,3 +15,5 @@ Legal Code: https://creativecommons.org/licenses/by-sa/4.0/legalcode
 This license does not apply to software source code or third-party materials.
 Software source code is licensed under GPL-3.0-only. Third-party model weights,
 datasets, libraries, and other external materials remain under their own terms.
+The CC BY-SA 4.0 license applies only to original model artifacts authored and
+rights-controlled by STARFALLS STUDIOS.

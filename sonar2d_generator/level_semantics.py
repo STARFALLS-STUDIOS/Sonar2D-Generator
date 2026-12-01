@@ -15,6 +15,8 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
+
 MODEL_ID = os.environ.get("SONAR2D_GENERATOR_LEVEL_SEMANTIC_MODEL_ID", "Intel/dpt-large-ade")
 _MODEL = None
 _PROCESSOR = None
@@ -35,14 +37,15 @@ def _load_model():
         import torch
         from transformers import AutoImageProcessor, DPTForSemanticSegmentation
     except Exception as exc:  # pragma: no cover - external runtime
-        raise RuntimeError("Semantic platform proposals need Transformers and a CUDA-enabled Colab runtime.") from exc
-    if not torch.cuda.is_available():
-        raise RuntimeError("Semantic platform proposals require a CUDA GPU. Select a Colab T4 runtime.")
+        raise RuntimeError("Semantic platform proposals need Transformers and PyTorch. Install the AI extras, then select Auto, CPU, or an available CUDA device in the runtime dashboard.") from exc
+    device = get_compute_device(torch)
+    load_kwargs = get_model_cache_kwargs()
     try:
-        _PROCESSOR = AutoImageProcessor.from_pretrained(MODEL_ID)
+        _PROCESSOR = AutoImageProcessor.from_pretrained(MODEL_ID, **load_kwargs)
         _MODEL = DPTForSemanticSegmentation.from_pretrained(
-            MODEL_ID, torch_dtype=torch.float16, use_safetensors=True,
-        ).to("cuda").eval()
+            MODEL_ID, torch_dtype=get_torch_dtype(torch, device), use_safetensors=True,
+            **load_kwargs,
+        ).to(device).eval()
     except Exception as exc:
         _PROCESSOR = None
         _MODEL = None
@@ -79,7 +82,8 @@ def infer_semantic_classes(image: Image.Image, *, processor=None, model=None) ->
         processor, model = _load_model()
     source = image.convert("RGB")
     inputs = processor(images=source, return_tensors="pt")
-    inputs = {key: value.to("cuda") for key, value in inputs.items()}
+    device = get_compute_device(torch)
+    inputs = {key: value.to(device) for key, value in inputs.items()}
     with torch.inference_mode():
         outputs = model(**inputs)
         logits = F.interpolate(

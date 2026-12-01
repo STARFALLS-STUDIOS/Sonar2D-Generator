@@ -6,6 +6,7 @@ The operator should adjust the default normalized joint locations to the asset.
 from __future__ import annotations
 
 from dataclasses import dataclass
+from copy import deepcopy
 from typing import Any
 import json
 import math
@@ -130,6 +131,155 @@ def validate_rig(rig: dict[str, Any]) -> dict[str, Any]:
     return clean
 
 
+
+def fit_rig_coordinates_to_canvas(
+    rig: dict[str, Any], source_size: tuple[int, int], canvas_size: tuple[int, int]
+) -> dict[str, Any]:
+    """Transform normalized source-image joints through the same contain-fit as fit_canvas.
+
+    Auto-rig and the GTK editor store normalized coordinates in the uploaded image.
+    The animation pipeline letterboxes that image into its output canvas; joints must
+    receive the identical scale and offset or the skeleton no longer overlays the
+    pixels (notably on portrait images placed in a taller output canvas).
+    """
+    clean = deepcopy(validate_rig(rig))
+    if clean.get("coordinate_space") == "normalized-output-canvas":
+        return clean
+    source_w, source_h = (int(source_size[0]), int(source_size[1]))
+    canvas_w, canvas_h = (int(canvas_size[0]), int(canvas_size[1]))
+    if min(source_w, source_h, canvas_w, canvas_h) <= 0:
+        raise ValueError("Source and canvas dimensions must be positive.")
+
+    # PIL.Image.thumbnail only shrinks; reproduce its contain geometry using
+    # rounded target dimensions so normalized control points match the raster.
+    scale = min(1.0, canvas_w / source_w, canvas_h / source_h)
+    fitted_w = max(1, min(canvas_w, int(round(source_w * scale))))
+    fitted_h = max(1, min(canvas_h, int(round(source_h * scale))))
+    offset_x = (canvas_w - fitted_w) // 2
+    offset_y = (canvas_h - fitted_h) // 2
+
+    for node in clean["nodes"]:
+        node["x"] = float((float(node["x"]) * fitted_w + offset_x) / canvas_w)
+        node["y"] = float((float(node["y"]) * fitted_h + offset_y) / canvas_h)
+
+    auto = clean.get("auto_rig")
+    if isinstance(auto, dict):
+        bounds = auto.get("subject_bounds")
+        if isinstance(bounds, (list, tuple)) and len(bounds) == 4:
+            x0, y0, x1, y1 = (float(v) for v in bounds)
+            auto["subject_bounds_source"] = list(bounds)
+            auto["subject_bounds"] = [
+                (x0 * fitted_w + offset_x) / canvas_w,
+                (y0 * fitted_h + offset_y) / canvas_h,
+                (x1 * fitted_w + offset_x) / canvas_w,
+                (y1 * fitted_h + offset_y) / canvas_h,
+            ]
+        for key in ("body_axis_x", "head_axis_x"):
+            if key in auto:
+                auto[key] = float((float(auto[key]) * fitted_w + offset_x) / canvas_w)
+        if isinstance(auto.get("leg_anchors_x"), (list, tuple)):
+            auto["leg_anchors_x"] = [
+                float((float(value) * fitted_w + offset_x) / canvas_w) for value in auto["leg_anchors_x"]
+            ]
+        auto["coordinate_space"] = "normalized output-canvas coordinates"
+
+    clean["coordinate_space"] = "normalized-output-canvas"
+    clean["canvas_fit_transform"] = {
+        "source_size": [source_w, source_h],
+        "canvas_size": [canvas_w, canvas_h],
+        "fitted_size": [fitted_w, fitted_h],
+        "offset": [offset_x, offset_y],
+        "scale": scale,
+        "method": "PIL thumbnail contain-fit (no crop)",
+    }
+    return validate_rig(clean)
+
+
+def _solve_two_bone_knee(
+    hip: tuple[float, float], ankle: tuple[float, float],
+    upper_length: float, lower_length: float, reference_knee: tuple[float, float],
+) -> tuple[float, float]:
+    """Place a 2D knee while preserving the source upper/lower leg lengths."""
+    hx, hy = hip
+    ax, ay = ankle
+    dx, dy = ax - hx, ay - hy
+    distance = max(1e-6, math.hypot(dx, dy))
+    l1 = max(1e-6, float(upper_length))
+    l2 = max(1e-6, float(lower_length))
+    min_d = abs(l1 - l2) + 1e-6
+    max_d = max(min_d, l1 + l2 - 1e-6)
+    target_d = min(max(distance, min_d), max_d)
+    ux, uy = dx / distance, dy / distance
+    # If the requested pose is out of reach, move the target ankle only for the
+    # IK calculation; the visible foot anchor remains exactly where it was pinned.
+    along = (l1 * l1 - l2 * l2 + target_d * target_d) / (2.0 * target_d)
+    height_sq = max(0.0, l1 * l1 - along * along)
+    height = math.sqrt(height_sq)
+    px, py = -uy, ux
+    rx, ry = reference_knee[0] - hx, reference_knee[1] - hy
+    side = 1.0 if rx * px + ry * py >= 0 else -1.0
+    return (hx + ux * along + side * px * height, hy + uy * along + side * py * height)
+
+
+def _foot_contact_weight(phase: float, side: str) -> float:
+    """Smooth alternating stance weight for in-place humanoid walk/run cycles."""
+    swing = math.sin(phase + (0.65 if side == "left" else math.pi + 0.65))
+    # A short blend around contact transitions avoids snapping the foot to ground.
+    return float(np.clip((-swing + 0.16) / 0.32, 0.0, 1.0))
+
+
+def _apply_humanoid_foot_contacts(
+    current: dict[str, tuple[float, float]],
+    base: dict[str, tuple[float, float]],
+    action: str,
+    phase: float,
+) -> dict[str, tuple[float, float]]:
+    """Pin idle feet and constrain the stance foot during walk/run in-place cycles."""
+    text = (action or "").lower()
+    is_idle = "idle" in text
+    is_gait = any(token in text for token in ("walk", "run", "sprint", "fast locomotion", "sneak", "strafe"))
+    if not (is_idle or is_gait):
+        return current
+
+    out = dict(current)
+    for side in ("left", "right"):
+        hip_name = f"{side}_hip"
+        knee_name = f"{side}_knee"
+        ankle_name = f"{side}_ankle"
+        toe_name = f"{side}_toe"
+        if not all(name in out and name in base for name in (hip_name, knee_name, ankle_name, toe_name)):
+            continue
+        weight = 1.0 if is_idle else _foot_contact_weight(phase, side)
+        if weight <= 0.0:
+            continue
+        base_ankle = base[ankle_name]
+        base_toe = base[toe_name]
+        current_ankle = out[ankle_name]
+        target_ankle = (
+            current_ankle[0] * (1.0 - weight) + base_ankle[0] * weight,
+            current_ankle[1] * (1.0 - weight) + base_ankle[1] * weight,
+        )
+        current_toe = out[toe_name]
+        target_toe = (
+            current_toe[0] * (1.0 - weight) + base_toe[0] * weight,
+            current_toe[1] * (1.0 - weight) + base_toe[1] * weight,
+        )
+        base_hip = base[hip_name]
+        base_knee = base[knee_name]
+        upper_len = math.dist(base_hip, base_knee)
+        lower_len = math.dist(base_knee, base_ankle)
+        solved_knee = _solve_two_bone_knee(
+            out[hip_name], target_ankle, upper_len, lower_len, base_knee
+        )
+        candidate_knee = out[knee_name]
+        out[knee_name] = (
+            candidate_knee[0] * (1.0 - weight) + solved_knee[0] * weight,
+            candidate_knee[1] * (1.0 - weight) + solved_knee[1] * weight,
+        )
+        out[ankle_name] = target_ankle
+        out[toe_name] = target_toe
+    return out
+
 def parse_rig_json(text: str, profile: str) -> dict[str, Any]:
     if not (text or "").strip():
         return validate_rig(default_rig(profile))
@@ -165,7 +315,7 @@ def _motion_angles(profile: str, nodes: list[dict[str, Any]], phase: float, acti
     duck_factor = (0.55 + 0.08 * math.sin(phase)) if "sneak" in action_l else 1.0 if "prone" in action_l else pulse
     is_turn = action_l.startswith("turn:") or action_l.startswith("turn ")
     is_mounted = "mounted" in action_l or "riding" in action_l or "gallop" in action_l
-    gait_amp = amplitude * (1.0 if is_fast else 0.62 if is_walk else 0.12 if is_idle else 0.8)
+    gait_amp = 0.0 if is_idle else amplitude * (1.0 if is_fast else 0.62 if is_walk else 0.8)
 
     for node in nodes:
         name = node["name"].lower()
@@ -422,9 +572,16 @@ def is_one_shot_rig_action(action: str) -> bool:
     text = (action or "").lower()
     return any(token in text for token in ONE_SHOT_ACTION_TOKENS)
 
-def _custom_angles(custom_pose_json: str | None, frame_index: int, frame_count: int) -> dict[str, float] | None:
+def _custom_pose_data(
+    custom_pose_json: str | None, frame_index: int, frame_count: int
+) -> tuple[dict[str, float] | None, tuple[float, float]]:
+    """Interpolate custom joint angles and optional normalized root translation.
+
+    Legacy files containing only ``angles`` remain compatible. New motion-capture
+    files can add ``root_offset: [x, y]`` to keyframes for tracked body travel.
+    """
     if not (custom_pose_json or "").strip():
-        return None
+        return None, (0.0, 0.0)
     try:
         data = json.loads(custom_pose_json)
     except json.JSONDecodeError as exc:
@@ -432,14 +589,34 @@ def _custom_angles(custom_pose_json: str | None, frame_index: int, frame_count: 
     keys = data.get("keyframes") if isinstance(data, dict) else None
     if not isinstance(keys, list) or not keys:
         raise ValueError("Custom pose JSON needs a non-empty 'keyframes' list.")
+    if any(not isinstance(key, dict) for key in keys):
+        raise ValueError("Every custom pose keyframe must be an object.")
     keys = sorted(keys, key=lambda k: int(k.get("frame", 0)))
     before = max((k for k in keys if int(k.get("frame", 0)) <= frame_index), default=keys[0], key=lambda k: int(k.get("frame", 0)))
     after = min((k for k in keys if int(k.get("frame", 0)) >= frame_index), default=keys[-1], key=lambda k: int(k.get("frame", 0)))
     a, b = int(before.get("frame", 0)), int(after.get("frame", frame_count - 1))
-    t = 0.0 if b == a else (frame_index - a) / (b - a)
+    t = 0.0 if b == a else float(np.clip((frame_index - a) / (b - a), 0.0, 1.0))
     left = before.get("angles", {}); right = after.get("angles", {})
+    if not isinstance(left, dict) or not isinstance(right, dict):
+        raise ValueError("Custom pose keyframe 'angles' must be an object.")
     names = set(left) | set(right)
-    return {name: (1 - t) * float(left.get(name, 0)) + t * float(right.get(name, 0)) for name in names}
+    angles = {name: (1 - t) * float(left.get(name, 0)) + t * float(right.get(name, 0)) for name in names}
+    offset_a = before.get("root_offset", (0.0, 0.0))
+    offset_b = after.get("root_offset", (0.0, 0.0))
+    if not isinstance(offset_a, (list, tuple)) or len(offset_a) != 2 or not isinstance(offset_b, (list, tuple)) or len(offset_b) != 2:
+        raise ValueError("Custom pose root_offset must be [x, y] normalized values.")
+    offset = tuple(float((1 - t) * float(offset_a[i]) + t * float(offset_b[i])) for i in range(2))
+    if any(not math.isfinite(value) or abs(value) > 1.0 for value in offset):
+        raise ValueError("Custom pose root_offset values must be finite and within -1 to 1.")
+    if any(not math.isfinite(value) for value in angles.values()):
+        raise ValueError("Custom pose angles must contain finite numeric values.")
+    return angles, offset
+
+
+def _custom_angles(custom_pose_json: str | None, frame_index: int, frame_count: int) -> dict[str, float] | None:
+    """Backward-compatible helper returning only the interpolated joint angles."""
+    angles, _root_offset = _custom_pose_data(custom_pose_json, frame_index, frame_count)
+    return angles
 
 
 def generate_pose_sequence(rig: dict[str, Any], action: str, frame_count: int, *, amplitude: float = 1.0,
@@ -472,8 +649,10 @@ def generate_pose_sequence(rig: dict[str, Any], action: str, frame_count: int, *
         angles, root_offset = _motion_angles(
             profile, nodes, action_phase, action, float(amplitude), float(secondary_motion), progress
         )
-        custom = _custom_angles(custom_pose_json, frame_i, frame_count)
-        if custom is not None: angles.update(custom)
+        custom, custom_root_offset = _custom_pose_data(custom_pose_json, frame_i, frame_count)
+        if custom is not None:
+            angles.update(custom)
+        root_offset = (root_offset[0] + custom_root_offset[0], root_offset[1] + custom_root_offset[1])
         current: dict[str, tuple[float, float]] = {
             root: (base[root][0] + root_offset[0], base[root][1] + root_offset[1])
         }
@@ -489,6 +668,8 @@ def generate_pose_sequence(rig: dict[str, Any], action: str, frame_count: int, *
                 current[child["name"]] = (px + dx * ca - dy * sa, py + dx * sa + dy * ca)
                 walk(child["name"], this_angle)
         walk(root, 0.0)
+        if profile == "Humanoid" and custom is None:
+            current = _apply_humanoid_foot_contacts(current, base, action, phase)
         frames.append(current)
     return frames
 

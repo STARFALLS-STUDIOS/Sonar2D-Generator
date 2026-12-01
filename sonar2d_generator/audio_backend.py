@@ -10,9 +10,22 @@ import os
 from pathlib import Path
 
 from .audio import SoundCue, mix_sound_cues, write_cue_manifest
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
 
 MODEL_ID = "OpenMOSS-Team/MOSS-SoundEffect-v2.0"
 _AUDIO_PIPE = None
+
+
+def _select_audio_dtype(torch, device: str):
+    """Choose a supported dtype without using NVIDIA-only capability queries on ROCm."""
+    if device != "cuda":
+        return torch.float32
+    hip_version = getattr(getattr(torch, "version", None), "hip", None)
+    if hip_version:
+        # ROCm/HIP does not expose NVIDIA SM compute-capability semantics.
+        return torch.float16
+    capability = torch.cuda.get_device_capability(0)
+    return torch.bfloat16 if capability[0] >= 8 else torch.float16
 
 
 def get_audio_pipeline():
@@ -26,20 +39,16 @@ def get_audio_pipeline():
         from moss_soundeffect_v2 import MossSoundEffectPipeline
     except ImportError as exc:
         raise RuntimeError(
-            "Sound generation is optional. Install MOSS-SoundEffect-v2 using the optional setup cell "
-            "in Soñar2D Generator_AI_Colab.ipynb, restart the runtime if prompted, and try again."
+            "Sound generation is optional. Install the MOSS-SoundEffect-v2 package in this Python environment, then restart the application. The model backend may have additional hardware requirements."
         ) from exc
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("MOSS sound generation requires a CUDA GPU in this notebook setup.")
-
-    # T4 is compute capability 7.5 and does not support native BF16; use FP16 there.
-    capability = torch.cuda.get_device_capability(0)
-    dtype = torch.bfloat16 if capability[0] >= 8 else torch.float16
+    device = get_compute_device(torch)
+    dtype = _select_audio_dtype(torch, device)
     _AUDIO_PIPE = MossSoundEffectPipeline.from_pretrained(
         MODEL_ID,
         torch_dtype=dtype,
-        device="cuda",
+        device=device,
+        **get_model_cache_kwargs(),
     )
     return _AUDIO_PIPE
 

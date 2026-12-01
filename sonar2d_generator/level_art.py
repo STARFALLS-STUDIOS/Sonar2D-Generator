@@ -15,11 +15,18 @@ import os
 import numpy as np
 from PIL import Image, ImageOps
 
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
+
 ART_MODEL_ID = os.environ.get(
     "SONAR2D_GENERATOR_LEVEL_ART_MODEL_ID",
     "stable-diffusion-v1-5/stable-diffusion-v1-5",
 )
+OUTPAINT_MODEL_ID = os.environ.get(
+    "SONAR2D_GENERATOR_LEVEL_OUTPAINT_MODEL_ID",
+    "stable-diffusion-v1-5/stable-diffusion-inpainting",
+)
 _ART_PIPELINE = None
+_OUTPAINT_PIPELINE = None
 
 
 def _hex(rgb: tuple[int, int, int]) -> str:
@@ -153,23 +160,25 @@ def _load_art_pipeline():
         from diffusers import StableDiffusionImg2ImgPipeline
     except Exception as exc:  # pragma: no cover - external runtime
         raise RuntimeError(
-            "Environment-art generation requires the Colab Diffusers/Torch install. "
-            "Run the notebook dependency cell and restart the runtime if prompted."
+            "Environment-art generation requires Diffusers and PyTorch. Install the local AI extras or run the Colab dependency-install cell, then restart the application/runtime."
         ) from exc
-    if not torch.cuda.is_available():
-        raise RuntimeError("AI environment generation requires a CUDA GPU. Select a Colab T4 runtime.")
+    device = get_compute_device(torch)
     try:
         pipe = StableDiffusionImg2ImgPipeline.from_pretrained(
             ART_MODEL_ID,
-            torch_dtype=torch.float16,
+            torch_dtype=get_torch_dtype(torch, device),
             use_safetensors=True,
+            **get_model_cache_kwargs(),
         )
     except Exception as exc:
         raise RuntimeError(
             f"Could not load {ART_MODEL_ID}. Check internet access and model access terms; "
             "some repositories require accepting a license and logging in with a Hugging Face token."
         ) from exc
-    pipe.enable_model_cpu_offload()
+    if device == "cuda":
+        pipe.enable_model_cpu_offload()
+    else:
+        pipe.to(device)
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
     if hasattr(pipe, "enable_vae_tiling"):
@@ -179,10 +188,13 @@ def _load_art_pipeline():
 
 
 def unload_level_art_pipeline() -> None:
-    global _ART_PIPELINE
+    global _ART_PIPELINE, _OUTPAINT_PIPELINE
     if _ART_PIPELINE is not None:
         del _ART_PIPELINE
         _ART_PIPELINE = None
+    if _OUTPAINT_PIPELINE is not None:
+        del _OUTPAINT_PIPELINE
+        _OUTPAINT_PIPELINE = None
     gc.collect()
     try:
         import torch
@@ -219,7 +231,7 @@ def generate_environment_image(
     height = max(64, int(round(source.height * scale / 8.0)) * 8)
     working = ImageOps.fit(source, (width, height), method=Image.Resampling.LANCZOS)
     pipe = pipeline if pipeline is not None else _load_art_pipeline()
-    generator = torch.Generator(device="cuda").manual_seed(int(seed) & 0x7FFFFFFF)
+    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
     result = pipe(
         prompt=prompt,
         negative_prompt="character, person, creature, interface, text, logo, watermark, blurry, low quality, inconsistent perspective",
@@ -236,3 +248,207 @@ def room_seed(global_seed: int, room_id: str) -> int:
     digest = hashlib.sha256(str(room_id).encode("utf-8")).digest()
     offset = int.from_bytes(digest[:4], "big")
     return (int(global_seed) + offset) & 0x7FFFFFFF
+
+
+DIRECTION_OPPOSITES = {"right": "left", "left": "right", "up": "down", "down": "up"}
+
+
+def connected_room_art_plan(room_ids: list[str], connections: list[dict[str, str]]) -> list[dict[str, str | None]]:
+    """Return a deterministic spanning-forest plan for extending art through a room graph.
+
+    Every connection is treated as a navigable portal. The plan intentionally
+    selects one parent per room (even in cyclic graphs) so AI generation never
+    overwrites a room multiple times. Disconnected components receive their own
+    style-reference root.
+    """
+    ids = [str(value) for value in room_ids]
+    adjacency: dict[str, list[tuple[str, str]]] = {room_id: [] for room_id in ids}
+    for edge in connections:
+        src, dst = str(edge["from"]), str(edge["to"])
+        direction = str(edge.get("direction", "right")).lower()
+        if src not in adjacency or dst not in adjacency or direction not in DIRECTION_OPPOSITES:
+            continue
+        adjacency[src].append((dst, direction))
+        adjacency[dst].append((src, DIRECTION_OPPOSITES[direction]))
+    plan: list[dict[str, str | None]] = []
+    visited: set[str] = set()
+    for root in ids:
+        if root in visited:
+            continue
+        visited.add(root)
+        plan.append({"room_id": root, "parent_room": None, "direction": None})
+        queue = [root]
+        while queue:
+            parent = queue.pop(0)
+            for child, direction in adjacency[parent]:
+                if child in visited:
+                    continue
+                visited.add(child)
+                plan.append({"room_id": child, "parent_room": parent, "direction": direction})
+                queue.append(child)
+    return plan
+
+
+def _load_outpaint_pipeline():
+    """Load the local Stable Diffusion inpainting checkpoint for room extension."""
+    global _OUTPAINT_PIPELINE
+    if _OUTPAINT_PIPELINE is not None:
+        return _OUTPAINT_PIPELINE
+    try:
+        import torch
+        from diffusers import StableDiffusionInpaintPipeline
+    except Exception as exc:  # pragma: no cover - optional runtime
+        raise RuntimeError(
+            "Connected room extension requires the optional Diffusers/PyTorch installation. "
+            "Install the local AI extras; model weights are cached locally after the first run."
+        ) from exc
+    device = get_compute_device(torch)
+    try:
+        pipe = StableDiffusionInpaintPipeline.from_pretrained(
+            OUTPAINT_MODEL_ID,
+            torch_dtype=get_torch_dtype(torch, device),
+            use_safetensors=True,
+            **get_model_cache_kwargs(),
+        )
+    except Exception as exc:
+        raise RuntimeError(
+            f"Could not load the room outpainting checkpoint {OUTPAINT_MODEL_ID}. "
+            "Check network access, available disk space, Hugging Face cache permissions and model terms."
+        ) from exc
+    if device == "cuda":
+        pipe.enable_model_cpu_offload()
+    else:
+        pipe.to(device)
+    if hasattr(pipe, "enable_vae_slicing"):
+        pipe.enable_vae_slicing()
+    if hasattr(pipe, "enable_vae_tiling"):
+        pipe.enable_vae_tiling()
+    if hasattr(pipe, "enable_attention_slicing"):
+        try:
+            pipe.enable_attention_slicing("max")
+        except TypeError:
+            pipe.enable_attention_slicing()
+    if hasattr(pipe, "set_progress_bar_config"):
+        pipe.set_progress_bar_config(disable=True)
+    _OUTPAINT_PIPELINE = pipe
+    return pipe
+
+
+def _make_extension_canvas(source: Image.Image, direction: str, max_side: int) -> tuple[Image.Image, Image.Image, tuple[int, int, int, int], tuple[int, int, int, int]]:
+    """Create a 2x context canvas and an inpaint mask for one adjacent room."""
+    if direction not in DIRECTION_OPPOSITES:
+        raise ValueError(f"Unknown room extension direction: {direction}")
+    rgb = source.convert("RGB")
+    scale = min(1.0, float(max_side) / max(rgb.size))
+    width = max(128, int(round(rgb.width * scale / 8.0)) * 8)
+    height = max(128, int(round(rgb.height * scale / 8.0)) * 8)
+    # Room backgrounds in this app are normally 16:9. Each room crop is allowed
+    # up to 512px on its long side; the 2-room canvas is processed one neighbor
+    # at a time, using the runtime's selected accelerator and VAE/attention memory
+    # optimizations. The source room itself is never stretched to fit.
+    working = ImageOps.fit(rgb, (width, height), method=Image.Resampling.LANCZOS)
+    horizontal = direction in {"left", "right"}
+    canvas_size = (width * 2, height) if horizontal else (width, height * 2)
+    src_arr = np.asarray(working, dtype=np.uint8)
+    if horizontal:
+        canvas_arr = np.empty((height, width * 2, 3), dtype=np.uint8)
+        if direction == "right":
+            canvas_arr[:, :width] = src_arr
+            canvas_arr[:, width:] = src_arr[:, -1:, :]
+            source_box = (0, 0, width, height); child_box = (width, 0, width * 2, height)
+            seam_box = (max(0, width - 32), 0, width * 2, height)
+        else:
+            canvas_arr[:, width:] = src_arr
+            canvas_arr[:, :width] = src_arr[:, :1, :]
+            source_box = (width, 0, width * 2, height); child_box = (0, 0, width, height)
+            seam_box = (0, 0, min(width * 2, width + 32), height)
+    else:
+        canvas_arr = np.empty((height * 2, width, 3), dtype=np.uint8)
+        if direction == "down":
+            canvas_arr[:height] = src_arr
+            canvas_arr[height:] = src_arr[-1:, :, :]
+            source_box = (0, 0, width, height); child_box = (0, height, width, height * 2)
+            seam_box = (0, max(0, height - 32), width, height * 2)
+        else:
+            canvas_arr[height:] = src_arr
+            canvas_arr[:height] = src_arr[:1, :, :]
+            source_box = (0, height, width, height * 2); child_box = (0, 0, width, height)
+            seam_box = (0, 0, width, min(height * 2, height + 32))
+    mask = np.zeros((canvas_size[1], canvas_size[0]), dtype=np.uint8)
+    mask[seam_box[1]:seam_box[3], seam_box[0]:seam_box[2]] = 255
+    # The child region is fully generated. On the parent side, feather a short
+    # overlap strip so the model can repair floor/architecture continuity without
+    # repainting the full existing room. Diffusers consumes a grayscale mask; the
+    # soft ramp avoids a hard inpaint cutoff at the shared doorway.
+    if horizontal:
+        if direction == "right":
+            x0 = max(0, width - 32)
+            ramp = np.linspace(0, 255, width - x0, dtype=np.uint8)
+            mask[:, x0:width] = ramp[None, :]
+            mask[:, width:] = 255
+        else:
+            x1 = min(width * 2, width + 32)
+            ramp = np.linspace(255, 0, x1, dtype=np.uint8)[:x1]
+            mask[:, :x1] = np.maximum(mask[:, :x1], ramp[None, :])
+            mask[:, :width] = 255
+    else:
+        if direction == "down":
+            y0 = max(0, height - 32)
+            ramp = np.linspace(0, 255, height - y0, dtype=np.uint8)
+            mask[y0:height, :] = ramp[:, None]
+            mask[height:, :] = 255
+        else:
+            y1 = min(height * 2, height + 32)
+            ramp = np.linspace(255, 0, y1, dtype=np.uint8)[:y1]
+            mask[:y1, :] = np.maximum(mask[:y1, :], ramp[:, None])
+            mask[:height, :] = 255
+    return Image.fromarray(canvas_arr, "RGB"), Image.fromarray(mask, "L"), source_box, child_box
+
+
+def generate_connected_room_extension(
+    parent_image: Image.Image,
+    prompt: str,
+    direction: str,
+    *,
+    seed: int = 1234,
+    strength: float = 0.92,
+    steps: int = 24,
+    guidance_scale: float = 7.0,
+    max_side: int = 512,
+    pipeline=None,
+) -> tuple[Image.Image, Image.Image]:
+    """Outpaint a new connected room from the actual neighbor image.
+
+    Returns a slightly seam-adjusted parent image and its new adjacent child. Both
+    crops come from one inpainted canvas, so the shared edge is generated together
+    instead of asking two independent img2img calls to match. A feathered seam mask
+    keeps most of the parent room while letting the model repair only the boundary.
+    """
+    if not 0.70 <= float(strength) <= 1.0:
+        raise ValueError("Connected room extension strength must be between 0.70 and 1.00.")
+    if not 8 <= int(steps) <= 50:
+        raise ValueError("Connected room extension steps must be between 8 and 50.")
+    if not 256 <= int(max_side) <= 768:
+        raise ValueError("Connected room extension max side must be between 256 and 768 pixels.")
+    if not prompt.strip():
+        raise ValueError("A connected room extension prompt is required.")
+    import torch
+    working, mask, parent_box, child_box = _make_extension_canvas(parent_image, direction, max_side)
+    pipe = pipeline if pipeline is not None else _load_outpaint_pipeline()
+    generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed) & 0x7FFFFFFF)
+    result = pipe(
+        prompt=prompt,
+        negative_prompt=(
+            "character, person, creature, user interface, text, logo, watermark, blurry, low detail, "
+            "broken architecture, duplicate doorway, inconsistent camera, different art style, "
+            "different horizon, abrupt floor discontinuity"
+        ),
+        image=working, mask_image=mask, strength=float(strength),
+        num_inference_steps=int(steps), guidance_scale=float(guidance_scale), generator=generator,
+    ).images[0].convert("RGB")
+    parent = result.crop(parent_box)
+    child = result.crop(child_box)
+    target_size = parent_image.size
+    parent = parent.resize(target_size, Image.Resampling.LANCZOS)
+    child = child.resize(target_size, Image.Resampling.LANCZOS)
+    return parent, child

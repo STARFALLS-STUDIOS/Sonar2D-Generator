@@ -1,0 +1,91 @@
+{
+  "version": 1,
+  "profile": "Fish",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "body",
+      "file": "body.png",
+      "bone": [
+        "body",
+        "head"
+      ],
+      "pivot_node": "body",
+      "z_order": 30,
+      "required": true
+    },
+    {
+      "name": "head",
+      "file": "head.png",
+      "bone": [
+        "body",
+        "head"
+      ],
+      "pivot_node": "body",
+      "z_order": 60,
+      "required": true
+    },
+    {
+      "name": "tail_base",
+      "file": "tail_base.png",
+      "bone": [
+        "body",
+        "tail_1"
+      ],
+      "pivot_node": "body",
+      "z_order": 12,
+      "required": true
+    },
+    {
+      "name": "tail_fin",
+      "file": "tail_fin.png",
+      "bone": [
+        "tail_2",
+        "tail_fin"
+      ],
+      "pivot_node": "tail_2",
+      "z_order": 8,
+      "required": true
+    },
+    {
+      "name": "tail_stem",
+      "file": "tail_stem.png",
+      "bone": [
+        "tail_1",
+        "tail_2"
+      ],
+      "pivot_node": "tail_1",
+      "z_order": 10,
+      "required": true
+    },
+    {
+      "name": "top_fin",
+      "file": "top_fin.png",
+      "bone": [
+        "body",
+        "top_fin"
+      ],
+      "pivot_node": "body",
+      "z_order": 44,
+      "required": true
+    },
+    {
+      "name": "bottom_fin",
+      "file": "bottom_fin.png",
+      "bone": [
+        "body",
+        "bottom_fin"
+      ],
+      "pivot_node": "body",
+      "z_order": 16,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

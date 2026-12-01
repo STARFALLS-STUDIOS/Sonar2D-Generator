@@ -5,6 +5,8 @@ from typing import Sequence
 import numpy as np
 from PIL import Image
 
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
+
 # Apache-2.0 checkpoint. It is the earlier Marigold normals checkpoint;
 # v1.1 is newer but uses a different license, so this project defaults to v0.1.
 NORMALS_MODEL_ID = "prs-eth/marigold-normals-v0-1"
@@ -19,14 +21,16 @@ def get_normals_pipeline():
     import torch
     from diffusers import MarigoldNormalsPipeline
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("CUDA GPU not detected. Select a Colab GPU runtime to estimate normal maps.")
-
+    device = get_compute_device(torch)
     _NORMALS_PIPE = MarigoldNormalsPipeline.from_pretrained(
         NORMALS_MODEL_ID,
-        torch_dtype=torch.float16,
+        torch_dtype=get_torch_dtype(torch, device),
+        **get_model_cache_kwargs(),
     )
-    _NORMALS_PIPE.enable_model_cpu_offload()
+    if device == "cuda":
+        _NORMALS_PIPE.enable_model_cpu_offload()
+    else:
+        _NORMALS_PIPE.to(device)
     return _NORMALS_PIPE
 
 
@@ -45,12 +49,95 @@ def unload_normals_pipeline() -> None:
         pass
 
 
+def detect_pixel_art_profile(image: Image.Image) -> bool:
+    """Heuristically detect hard-edged, limited-palette pixel art.
+
+    This deliberately errs on the side of *not* classifying smooth painted art
+    as pixel art. Users can still force the pixel profile from the UI.
+    """
+    rgba = image.convert("RGBA")
+    rgb = np.asarray(rgba.convert("RGB"), dtype=np.uint8)
+    h, w = rgb.shape[:2]
+    # Palette size is measured after a small quantization to ignore tiny JPG noise.
+    quantized = (rgb // 8).astype(np.uint8)
+    palette_size = int(np.unique(quantized.reshape(-1, 3), axis=0).shape[0])
+    if palette_size < 2 or palette_size > 192:
+        return False
+    if min(w, h) < 24:
+        # Tiny photographs, flat icons and solid placeholders must not be
+        # auto-classified solely because they cannot be downsampled. They need
+        # actual hard colour boundaries to qualify as pixel art.
+        edges = np.any(rgb[1:, :, :] != rgb[:-1, :, :], axis=2).sum()
+        edges += np.any(rgb[:, 1:, :] != rgb[:, :-1, :], axis=2).sum()
+        return palette_size <= 32 and edges >= max(2, (w * h) // 12)
+    # Pixel art tends to be exactly representable by a smaller nearest-neighbor
+    # grid. Test common integer cell sizes and compare in source resolution.
+    best_error = float("inf")
+    for factor in (2, 3, 4, 6):
+        if w // factor < 8 or h // factor < 8:
+            continue
+        reduced = rgba.resize((max(1, w // factor), max(1, h // factor)), Image.Resampling.BOX)
+        restored = reduced.resize((w, h), Image.Resampling.NEAREST)
+        a = np.asarray(rgba.convert("RGB"), dtype=np.int16)
+        b = np.asarray(restored.convert("RGB"), dtype=np.int16)
+        best_error = min(best_error, float(np.abs(a - b).mean()))
+    # Small sprites and palette-limited images get a slightly wider threshold.
+    threshold = 6.0 if max(w, h) <= 256 else 3.8
+    return palette_size <= 128 and best_error <= threshold
+
+
+def _edge_aware_height_field(lightness: np.ndarray, *, pixel_art: bool, seamless: bool, blur_radius: float = 1.2) -> np.ndarray:
+    """Build a perceptual height field, using explicit periodic padding for tiles."""
+    import cv2
+    if pixel_art:
+        return lightness.astype(np.float32, copy=True)
+    h, w = lightness.shape[:2]
+    working = np.tile(lightness, (3, 3)) if seamless else lightness
+    working = cv2.bilateralFilter(working, 5, 0.08, max(1.0, float(blur_radius) * 1.8))
+    coarse = cv2.GaussianBlur(working, (0, 0), max(0.1, float(blur_radius)), borderType=cv2.BORDER_REFLECT101)
+    fine = working - cv2.GaussianBlur(working, (0, 0), max(0.35, float(blur_radius) * 0.55), borderType=cv2.BORDER_REFLECT101)
+    mixed = 0.78 * coarse + 0.22 * fine
+    if seamless:
+        return mixed[h:2 * h, w:2 * w]
+    return mixed
+
+
+def _scharr_gradients(field: np.ndarray, *, seamless: bool) -> tuple[np.ndarray, np.ndarray]:
+    """Compute Scharr derivatives with true periodic edges when requested."""
+    import cv2
+    if seamless:
+        padded = np.pad(field, ((1, 1), (1, 1)), mode="wrap")
+        gx = cv2.Scharr(padded, cv2.CV_32F, 1, 0, borderType=cv2.BORDER_CONSTANT)[1:-1, 1:-1] / 32.0
+        gy = cv2.Scharr(padded, cv2.CV_32F, 0, 1, borderType=cv2.BORDER_CONSTANT)[1:-1, 1:-1] / 32.0
+        return gx, gy
+    return (
+        cv2.Scharr(field, cv2.CV_32F, 1, 0, borderType=cv2.BORDER_REFLECT101) / 32.0,
+        cv2.Scharr(field, cv2.CV_32F, 0, 1, borderType=cv2.BORDER_REFLECT101) / 32.0,
+    )
+
+
+def _silhouette_gradients(foreground: np.ndarray, *, seamless: bool) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+    """Distance-to-alpha-boundary gradients, optionally evaluated periodically."""
+    import cv2
+    source = (foreground > 0).astype(np.uint8)
+    h, w = source.shape[:2]
+    if seamless:
+        working = np.tile(source, (3, 3))
+        distance_working = cv2.distanceTransform(working, cv2.DIST_L2, 3)
+        distance = distance_working[h:2 * h, w:2 * w]
+    else:
+        distance = cv2.distanceTransform(source, cv2.DIST_L2, 3)
+    gx, gy = _scharr_gradients(distance.astype(np.float32), seamless=seamless)
+    return distance.astype(np.float32), gx, gy
+
+
 def estimate_normal_map(
     image: Image.Image,
     alpha: Image.Image | None = None,
     *,
-    steps: int = 4,
+    steps: int = 10,
     flip_green: bool = False,
+    pixel_art: bool = False,
 ) -> Image.Image:
     """Estimate a screen-space normal map, mask it by alpha, and return RGBA.
 
@@ -79,7 +166,8 @@ def estimate_normal_map(
     if flip_green:
         vectors[..., 1] *= -1.0
     rgb8 = np.clip((vectors * 0.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
-    normal = Image.fromarray(rgb8, mode="RGB").resize(rgb.size, Image.Resampling.BILINEAR).convert("RGBA")
+    normal_resample = Image.Resampling.NEAREST if pixel_art else Image.Resampling.LANCZOS
+    normal = Image.fromarray(rgb8, mode="RGB").resize(rgb.size, normal_resample).convert("RGBA")
 
     if alpha is not None:
         mask = alpha.convert("L").resize(rgb.size, Image.Resampling.BILINEAR)
@@ -97,19 +185,38 @@ def estimate_normal_map(
 def estimate_sequence(
     frames: Sequence[Image.Image],
     *,
-    steps: int = 4,
+    steps: int = 10,
     flip_green: bool = False,
+    pixel_art: bool = False,
+    detail_strength: float = 0.42,
+    silhouette_strength: float = 0.72,
+    seamless: bool = False,
 ) -> list[Image.Image]:
-    """Estimate normal maps sequentially to keep GPU memory usage low."""
+    """Estimate, align and refine a normal frame for every input sprite frame.
+
+    The learned estimator provides broad form; an edge-aware material relief
+    pass adds per-pixel contours and silhouette bevels. Pixel-art profile is
+    auto-detected unless explicitly forced, and seamless textures use periodic
+    derivatives. Every result preserves source dimensions and alpha exactly.
+    """
     result: list[Image.Image] = []
     for frame in frames:
         rgba = frame.convert("RGBA")
         alpha = rgba.getchannel("A")
+        pixel_profile = bool(pixel_art or detect_pixel_art_profile(rgba))
         # Replace transparent pixels with neutral gray before inference to reduce edge artifacts.
         bg = Image.new("RGBA", rgba.size, (128, 128, 128, 255))
         bg.alpha_composite(rgba)
-        normal = estimate_normal_map(bg.convert("RGB"), alpha, steps=steps, flip_green=flip_green)
-        result.append(normal)
+        # Channel convention is applied after all refinement, so user-requested
+        # DirectX green flipping affects the model and added gradients equally.
+        normal = estimate_normal_map(
+            bg.convert("RGB"), alpha, steps=steps, flip_green=False, pixel_art=pixel_profile,
+        )
+        result.append(refine_normal_map(
+            rgba, normal, detail_strength=detail_strength,
+            silhouette_strength=silhouette_strength, pixel_art=pixel_profile,
+            seamless=seamless, flip_green=flip_green,
+        ))
     return result
 
 
@@ -213,31 +320,138 @@ def apply_selective_normal_mask(
     return Image.fromarray(rgba.astype(np.uint8), "RGBA")
 
 
+def _unit_vectors_from_normal(normal_map: Image.Image) -> tuple[np.ndarray, np.ndarray]:
+    rgba = np.asarray(normal_map.convert("RGBA"), dtype=np.float32) / 255.0
+    vectors = rgba[..., :3] * 2.0 - 1.0
+    vectors /= np.maximum(np.linalg.norm(vectors, axis=2, keepdims=True), 1e-6)
+    return vectors.astype(np.float32), rgba[..., 3].astype(np.float32)
+
+
+def _encode_normal_vectors(vectors: np.ndarray, alpha: np.ndarray) -> Image.Image:
+    vectors = vectors / np.maximum(np.linalg.norm(vectors, axis=2, keepdims=True), 1e-6)
+    rgb = np.clip((vectors * 0.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
+    a = np.clip(alpha * 255.0, 0, 255).astype(np.uint8)
+    result = np.dstack([rgb, a])
+    transparent = a == 0
+    result[transparent, 0] = 128
+    result[transparent, 1] = 128
+    result[transparent, 2] = 255
+    return Image.fromarray(result, "RGBA")
+
+
+def refine_normal_map(
+    image: Image.Image,
+    normal_map: Image.Image,
+    *,
+    detail_strength: float = 0.42,
+    silhouette_strength: float = 0.72,
+    pixel_art: bool = False,
+    seamless: bool = False,
+    flip_green: bool = False,
+) -> Image.Image:
+    """Add edge-aware pixel detail and alpha-silhouette depth to a normal map.
+
+    This is a deterministic refinement pass, not a replacement for a learned
+    normal estimator. It improves the per-pixel alignment and preserves alpha;
+    the model's large-scale shape estimate remains the primary signal.
+    """
+    import cv2
+
+    source = image.convert("RGBA")
+    resample = Image.Resampling.NEAREST if pixel_art else Image.Resampling.LANCZOS
+    base = normal_map.convert("RGBA").resize(source.size, resample)
+    base_vectors, _ = _unit_vectors_from_normal(base)
+    rgba = np.asarray(source, dtype=np.uint8)
+    rgb = rgba[..., :3]
+    alpha = rgba[..., 3].astype(np.float32) / 255.0
+    detail_strength = float(np.clip(detail_strength, 0.0, 2.0))
+    silhouette_strength = float(np.clip(silhouette_strength, 0.0, 2.0))
+
+    # Use perceptual lightness and an edge-preserving filter rather than a raw
+    # RGB-to-gray gradient. Pixel-art users explicitly bypass smoothing.
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    lightness = lab[..., 0].astype(np.float32) / 255.0
+    height_field = _edge_aware_height_field(lightness, pixel_art=pixel_art, seamless=seamless, blur_radius=1.2)
+    gx, gy = _scharr_gradients(height_field, seamless=seamless)
+    # Normalize detail over a stable range. This keeps a subtle material grain
+    # from overwhelming the primary normal estimate.
+    detail_x = -gx * 5.5 * detail_strength
+    detail_y = -gy * 5.5 * detail_strength
+
+    # The alpha silhouette provides a controllable bevel cue. The influence is
+    # limited to a narrow interior band so it does not turn the whole sprite into
+    # a sphere. It also avoids treating transparent RGB fringes as real geometry.
+    silhouette_x = np.zeros_like(detail_x)
+    silhouette_y = np.zeros_like(detail_y)
+    foreground = (alpha > 0.02).astype(np.uint8)
+    if silhouette_strength > 0 and np.any(foreground) and np.any(foreground == 0):
+        distance, dx, dy = _silhouette_gradients(foreground, seamless=seamless)
+        band = np.exp(-distance / max(2.0, min(source.size) * 0.035))
+        silhouette_x = -dx * band * silhouette_strength * 0.52
+        silhouette_y = -dy * band * silhouette_strength * 0.52
+
+    vectors = base_vectors.copy()
+    vectors[..., 0] += detail_x + silhouette_x
+    vectors[..., 1] += detail_y + silhouette_y
+    # Keep Z positive for a 2D-facing surface while re-normalizing the vector.
+    vectors[..., 2] = np.maximum(vectors[..., 2], 0.08)
+    if flip_green:
+        vectors[..., 1] *= -1.0
+    vectors /= np.maximum(np.linalg.norm(vectors, axis=2, keepdims=True), 1e-6)
+    result = _encode_normal_vectors(vectors, alpha)
+    return result
+
+
 def height_gradient_normal_map(
     image: Image.Image,
     mask: Image.Image | None = None,
     *,
     strength: float = 2.0,
     blur_radius: float = 1.2,
+    pixel_art: bool = False,
+    seamless: bool = False,
+    silhouette_strength: float = 0.8,
+    detail_strength: float = 0.42,
+    flip_green: bool = False,
 ) -> Image.Image:
-    """Fast CPU approximate normal map from luminance gradients.
+    """Build a multi-scale, alpha-aware relief normal map without model weights.
 
-    This fallback is useful on Colab T4 when users want selective normals but
-    do not want to download/run Marigold. It is a bump approximation, not a
-    learned geometric normal estimate.
+    The CPU path uses edge-preserving lightness gradients and a shallow bevel
+    around transparent silhouettes. ``pixel_art`` disables blur and uses hard
+    nearest-neighbour pixel geometry; ``seamless`` uses wraparound derivatives
+    for repeating textures. This is an approximation, not a learned surface
+    reconstruction.
     """
+    import cv2
     from PIL import ImageFilter
-    rgb = image.convert("RGB")
-    gray = np.asarray(rgb.convert("L").filter(ImageFilter.GaussianBlur(max(0.0, float(blur_radius)))), dtype=np.float32) / 255.0
-    gy, gx = np.gradient(gray)
-    nx = -gx * float(strength) * 8.0
-    ny = -gy * float(strength) * 8.0
+
+    rgba = image.convert("RGBA")
+    rgb = np.asarray(rgba.convert("RGB"), dtype=np.uint8)
+    lab = cv2.cvtColor(rgb, cv2.COLOR_RGB2LAB)
+    lightness = lab[..., 0].astype(np.float32) / 255.0
+    height = _edge_aware_height_field(lightness, pixel_art=pixel_art, seamless=seamless, blur_radius=blur_radius)
+    gx, gy = _scharr_gradients(height, seamless=seamless)
+    detail_gain = float(np.clip(detail_strength, 0.0, 2.0)) / 0.42 if detail_strength is not None else 1.0
+    nx = -gx * float(strength) * detail_gain * 5.5
+    ny = -gy * float(strength) * detail_gain * 5.5
     nz = np.ones_like(nx)
+
+    alpha = np.asarray(rgba.getchannel("A"), dtype=np.float32) / 255.0
+    foreground = (alpha > 0.02).astype(np.uint8)
+    if silhouette_strength > 0 and np.any(foreground) and np.any(foreground == 0):
+        distance, dx, dy = _silhouette_gradients(foreground, seamless=seamless)
+        band = np.exp(-distance / max(2.0, min(rgba.size) * 0.035))
+        nx -= dx * band * float(silhouette_strength) * 0.52
+        ny -= dy * band * float(silhouette_strength) * 0.52
+
+    if flip_green:
+        ny *= -1.0
     vectors = np.stack([nx, ny, nz], axis=-1)
     vectors /= np.maximum(np.linalg.norm(vectors, axis=2, keepdims=True), 1e-6)
     encoded = np.clip((vectors * 0.5 + 0.5) * 255.0, 0, 255).astype(np.uint8)
     if mask is not None:
-        selected = np.asarray(mask.convert("L").resize(rgb.size, Image.Resampling.NEAREST)) > 127
+        selected = np.asarray(mask.convert("L").resize(rgba.size, Image.Resampling.NEAREST)) > 127
         encoded[~selected] = (128, 128, 255)
-    alpha = np.asarray(image.convert("RGBA").getchannel("A"), dtype=np.uint8)
-    return Image.fromarray(np.dstack([encoded, alpha]), "RGBA")
+    alpha_channel = np.asarray(rgba.getchannel("A"), dtype=np.uint8)
+    return Image.fromarray(np.dstack([encoded, alpha_channel]), "RGBA")
+

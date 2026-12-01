@@ -1,10 +1,26 @@
+# Python bytecode and test/lint caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local virtual environments and credentials
 .venv/
 venv/
 .env
+.env.*
+!.env.example
 .DS_Store
+
+# Python packaging/build artifacts
+build/
+dist/
+*.egg-info/
+
+# Generated user content and downloaded model weights
 outputs/**
 !outputs/.gitkeep
 models/

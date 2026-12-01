@@ -1,0 +1,8 @@
+--only-binary=numpy,opencv-contrib-python
+# Does not install PyTorch or Accelerate. The first-run setup selects a CPU-only, NVIDIA CUDA, or AMD ROCm Torch wheel.
+# Accelerate is installed afterwards with --no-deps so it cannot replace the selected Torch build.
+# CPU-only PyTorch: python -m pip install torch --index-url https://download.pytorch.org/whl/cpu
+# The core and model-client dependencies are installed from pyproject.toml.
+-e .[local,ai,mocap]
+
+# Optional Intel integrated GPU image kernels: pip install .[intel-opencl]

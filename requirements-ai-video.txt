@@ -1,0 +1,6 @@
+# Optional local video runtime.
+# Do NOT install this file with plain `pip install -r`.
+# Use: python install_ai_video.py
+# The installer preserves the already-working PyTorch/CUDA installation.
+# DiffSynth-Studio is pinned to the reviewed upstream commit; its dependencies
+# are installed separately so pip cannot silently replace torch/torchvision.

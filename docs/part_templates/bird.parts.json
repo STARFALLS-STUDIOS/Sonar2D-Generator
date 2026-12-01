@@ -1,0 +1,146 @@
+{
+  "version": 1,
+  "profile": "Bird",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "body",
+      "file": "body.png",
+      "bone": [
+        "body",
+        "neck"
+      ],
+      "pivot_node": "body",
+      "z_order": 30,
+      "required": true
+    },
+    {
+      "name": "neck",
+      "file": "neck.png",
+      "bone": [
+        "body",
+        "head"
+      ],
+      "pivot_node": "body",
+      "z_order": 38,
+      "required": true
+    },
+    {
+      "name": "head",
+      "file": "head.png",
+      "bone": [
+        "neck",
+        "head"
+      ],
+      "pivot_node": "neck",
+      "z_order": 60,
+      "required": true
+    },
+    {
+      "name": "left_wing",
+      "file": "left_wing.png",
+      "bone": [
+        "body",
+        "left_wing"
+      ],
+      "pivot_node": "body",
+      "z_order": 18,
+      "required": true
+    },
+    {
+      "name": "left_wing_tip",
+      "file": "left_wing_tip.png",
+      "bone": [
+        "left_wing",
+        "left_wing_tip"
+      ],
+      "pivot_node": "left_wing",
+      "z_order": 16,
+      "required": true
+    },
+    {
+      "name": "right_wing",
+      "file": "right_wing.png",
+      "bone": [
+        "body",
+        "right_wing"
+      ],
+      "pivot_node": "body",
+      "z_order": 42,
+      "required": true
+    },
+    {
+      "name": "right_wing_tip",
+      "file": "right_wing_tip.png",
+      "bone": [
+        "right_wing",
+        "right_wing_tip"
+      ],
+      "pivot_node": "right_wing",
+      "z_order": 44,
+      "required": true
+    },
+    {
+      "name": "tail",
+      "file": "tail.png",
+      "bone": [
+        "body",
+        "tail"
+      ],
+      "pivot_node": "body",
+      "z_order": 10,
+      "required": true
+    },
+    {
+      "name": "left_leg",
+      "file": "left_leg.png",
+      "bone": [
+        "body",
+        "left_leg"
+      ],
+      "pivot_node": "body",
+      "z_order": 20,
+      "required": true
+    },
+    {
+      "name": "left_foot",
+      "file": "left_foot.png",
+      "bone": [
+        "left_leg",
+        "left_foot"
+      ],
+      "pivot_node": "left_leg",
+      "z_order": 18,
+      "required": true
+    },
+    {
+      "name": "right_leg",
+      "file": "right_leg.png",
+      "bone": [
+        "body",
+        "right_leg"
+      ],
+      "pivot_node": "body",
+      "z_order": 48,
+      "required": true
+    },
+    {
+      "name": "right_foot",
+      "file": "right_foot.png",
+      "bone": [
+        "right_leg",
+        "right_foot"
+      ],
+      "pivot_node": "right_leg",
+      "z_order": 46,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

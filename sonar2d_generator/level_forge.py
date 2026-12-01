@@ -29,7 +29,11 @@ from sonar2d_generator.godot4_templates import (
     build_world_scene_text as build_world_scene_text_v4,
     write_runtime_templates as write_runtime_templates_v4,
 )
-from sonar2d_generator.level_art import analyze_biome_reference, build_room_art_prompt, generate_environment_image, room_seed, unload_level_art_pipeline
+from sonar2d_generator.level_art import (
+    analyze_biome_reference, build_room_art_prompt, connected_room_art_plan,
+    generate_connected_room_extension, generate_environment_image, room_seed,
+    unload_level_art_pipeline, ROOM_VARIATIONS,
+)
 from sonar2d_generator.level_semantics import semantic_platform_mask, unload_semantic_pipeline
 from sonar2d_generator.lighting import make_radial_torch_texture, normalize_ambient_color
 from sonar2d_generator.normals import (
@@ -130,20 +134,51 @@ def _normalize_polygon(poly: Any, label: str) -> list[tuple[float, float]]:
 
 
 def _default_spec(room_count: int, reference_count: int | None = None) -> dict[str, Any]:
-    """Create a connected snake layout so even 64 rooms remain previewable."""
+    """Create a playable starter metroidvania graph with varied rooms and encounters."""
     reference_count = max(1, int(reference_count or room_count))
     columns = min(8, max(1, int(math.ceil(math.sqrt(room_count)))))
     # Keep a maximum of eight columns for manageable room-map previews.
     columns = min(8, max(columns, min(room_count, 4)))
+    room_names = [
+        "Entrance Hall", "Blue Bamboo Grove", "Crystal Passage", "Hazard Gallery",
+        "Flooded Cavern", "Rootbound Hollow", "Broken Bridge", "Quiet Shrine",
+        "Lava Shelf", "Ancient Machinery", "Windworn Cliffs", "Hidden Vault",
+    ]
+    floor = [[0.0, 0.84], [1.0, 0.84], [1.0, 1.0], [0.0, 1.0]]
+    ledge_sets = [
+        [],
+        [[[0.18, 0.66], [0.43, 0.66], [0.43, 0.70], [0.18, 0.70]], [[0.62, 0.54], [0.84, 0.54], [0.84, 0.58], [0.62, 0.58]]],
+        [[[0.12, 0.60], [0.34, 0.60], [0.34, 0.64], [0.12, 0.64]], [[0.52, 0.72], [0.76, 0.72], [0.76, 0.76], [0.52, 0.76]]],
+        [[[0.08, 0.68], [0.30, 0.68], [0.30, 0.72], [0.08, 0.72]], [[0.68, 0.57], [0.90, 0.57], [0.90, 0.61], [0.68, 0.61]]],
+        [[[0.20, 0.72], [0.45, 0.72], [0.45, 0.76], [0.20, 0.76]], [[0.60, 0.64], [0.82, 0.64], [0.82, 0.68], [0.60, 0.68]]],
+        [[[0.10, 0.58], [0.35, 0.58], [0.35, 0.62], [0.10, 0.62]], [[0.52, 0.68], [0.80, 0.68], [0.80, 0.72], [0.52, 0.72]]],
+    ]
     rooms = []
     for i in range(room_count):
         row, offset = divmod(i, columns)
         col = offset if row % 2 == 0 else columns - 1 - offset
+        ledges = ledge_sets[i % len(ledge_sets)]
+        terrain = [floor, *ledges]
+        hazards = []
+        if i > 1 and i % 4 == 3:
+            hazards = [[[0.48, 0.80], [0.67, 0.80], [0.67, 0.84], [0.48, 0.84]]]
+        enemies = []
+        if i > 0 and i % 3 in (1, 2):
+            enemies = [{"type": "patrol", "position": [0.70, 0.78], "patrol_range": 100 + (i % 3) * 24}]
+        pickups = []
+        if room_count >= 3 and i == max(1, room_count // 3):
+            pickups.append({"ability": "dash", "position": [0.68, 0.50]})
+        if room_count >= 5 and i == max(2, (room_count * 2) // 3):
+            pickups.append({"ability": "double_jump", "position": [0.50, 0.45]})
+        name = room_names[i % len(room_names)]
         rooms.append({
-            "id": f"room_{i + 1:02d}", "name": f"Room {i + 1}",
+            "id": f"room_{i + 1:02d}", "name": name,
+            "environment_prompt": ROOM_VARIATIONS[i % len(ROOM_VARIATIONS)],
             "ref_index": i % reference_count, "world": [col, row],
-            "terrain_polygons": [[[0.0, 0.82], [1.0, 0.82], [1.0, 1.0], [0.0, 1.0]]],
-            "hazard_polygons": [], "spawn": [0.12, 0.72], "enemies": [],
+            "terrain_polygons": terrain,
+            "hazard_polygons": hazards, "spawn": [0.12, 0.78], "enemies": enemies,
+            "checkpoint": i == 0 or (i > 0 and i % 5 == 0),
+            "ability_pickups": pickups,
         })
     connections = []
     for i in range(room_count - 1):
@@ -788,9 +823,11 @@ def build_level_forge_export(
     *,
     target_room_count: int | None = None,
     generate_environment_art: bool = False,
-    art_strength: float = 0.58,
+    art_strength: float = 0.86,
     art_steps: int = 20,
     art_seed: int = 2026,
+    art_strategy: str = "Connected AI room extension",
+    outpaint_generator=None,
     auto_semantic_platforms: bool = False,
     semantic_confidence: float = 0.24,
     build_autotiles: bool = True,
@@ -859,27 +896,116 @@ def build_level_forge_export(
     # room descriptions/seed offsets from it so rooms retain one coherent art style.
     biome_profile = analyze_biome_reference(refs, biome_prompt)
     generated_backgrounds: dict[str, Image.Image] = {}
+    room_art_meta: dict[str, dict[str, Any]] = {}
+    if art_strategy not in {"Connected AI room extension", "Independent AI variations"}:
+        raise ValueError("art_strategy must be 'Connected AI room extension' or 'Independent AI variations'.")
+    # Older integrations supplied only an img2img callable. Preserve that API as
+    # independent mode; the new default path uses a separate inpainting callable.
+    effective_art_strategy = art_strategy
+    if art_generator is not None and outpaint_generator is None and art_strategy == "Connected AI room extension":
+        effective_art_strategy = "Independent AI variations"
     if generate_environment_art:
-        generator = art_generator or generate_environment_image
+        by_id = {room["id"]: room for room in spec["rooms"]}
         try:
-            for index, room_spec in enumerate(spec["rooms"]):
-                ref = refs[room_spec["ref_index"]]
-                prompt = build_room_art_prompt(biome_profile, room_spec, index, biome_prompt)
-                seed = room_seed(art_seed, room_spec["id"])
-                try:
-                    generated = generator(
-                        ref, prompt, seed=seed, strength=float(art_strength),
-                        steps=int(art_steps), max_side=512,
+            if effective_art_strategy == "Independent AI variations":
+                generator = art_generator or generate_environment_image
+                for index, room_spec in enumerate(spec["rooms"]):
+                    ref = refs[room_spec["ref_index"]]
+                    prompt = build_room_art_prompt(biome_profile, room_spec, index, biome_prompt)
+                    seed = room_seed(art_seed, room_spec["id"])
+                    try:
+                        generated = generator(
+                            ref, prompt, seed=seed, strength=float(art_strength),
+                            steps=int(art_steps), max_side=512,
+                        )
+                    except TypeError:
+                        generated = generator(ref, prompt, seed=seed)
+                    if not isinstance(generated, Image.Image):
+                        generated = Image.fromarray(np.asarray(generated))
+                    generated_backgrounds[room_spec["id"]] = ImageOps.fit(
+                        generated.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS
+                    ).convert("RGBA")
+                    room_art_meta[room_spec["id"]] = {
+                        "source": "stable_diffusion_img2img", "parent_room": None, "direction": None,
+                    }
+            else:
+                plan = connected_room_art_plan(
+                    [room["id"] for room in spec["rooms"]], spec["connections"]
+                )
+                roots = [item for item in plan if item["parent_room"] is None]
+                root_generator = art_generator or generate_environment_image
+                for item in roots:
+                    room_spec = by_id[str(item["room_id"])]
+                    index = spec["rooms"].index(room_spec)
+                    root_prompt = build_room_art_prompt(biome_profile, room_spec, index, biome_prompt)
+                    try:
+                        root_image = root_generator(
+                            refs[room_spec["ref_index"]], root_prompt,
+                            seed=room_seed(art_seed, room_spec["id"]),
+                            strength=float(art_strength), steps=int(art_steps), max_side=512,
+                        )
+                    except TypeError:
+                        root_image = root_generator(refs[room_spec["ref_index"]], root_prompt, seed=room_seed(art_seed, room_spec["id"]))
+                    if not isinstance(root_image, Image.Image):
+                        root_image = Image.fromarray(np.asarray(root_image))
+                    generated_backgrounds[room_spec["id"]] = ImageOps.fit(
+                        root_image.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS
+                    ).convert("RGBA")
+                    room_art_meta[room_spec["id"]] = {
+                        "source": "stable_diffusion_img2img_root", "parent_room": None, "direction": None,
+                    }
+                # Release img2img weights before loading the inpainting model. This
+                # matters on 8–16 GB cards and prevents two SD1.5 UNets occupying VRAM.
+                if art_generator is None:
+                    unload_level_art_pipeline()
+                extension_generator = outpaint_generator or generate_connected_room_extension
+                for item in plan:
+                    parent_id = item["parent_room"]
+                    if parent_id is None:
+                        continue
+                    room_id = str(item["room_id"])
+                    parent_id = str(parent_id)
+                    room_spec = by_id[room_id]
+                    parent_spec = by_id[parent_id]
+                    index = spec["rooms"].index(room_spec)
+                    direction = str(item["direction"])
+                    room_prompt = build_room_art_prompt(biome_profile, room_spec, index, biome_prompt)
+                    extension_prompt = (
+                        f"{room_prompt}. Extend the exact neighboring environment of {parent_spec['name']} "
+                        f"through the open {direction} boundary into this adjacent room. Preserve camera angle, "
+                        "horizon, architecture language, floor height and material transitions across the shared "
+                        "opening. The supplied neighbor is the spatial continuation source, not merely a loose style reference. "
+                        "Create new explorable space with distinct landmarks and a traversable corridor."
                     )
-                except TypeError:
-                    generated = generator(ref, prompt, seed=seed)
-                if not isinstance(generated, Image.Image):
-                    generated = Image.fromarray(np.asarray(generated))
-                generated_backgrounds[room_spec["id"]] = ImageOps.fit(
-                    generated.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS
-                ).convert("RGBA")
+                    seed = room_seed(art_seed, room_id)
+                    try:
+                        extended = extension_generator(
+                            generated_backgrounds[parent_id], extension_prompt, direction,
+                            seed=seed, strength=max(0.70, min(1.0, float(art_strength))),
+                            steps=max(8, int(art_steps)), guidance_scale=7.0, max_side=512,
+                        )
+                    except TypeError:
+                        extended = extension_generator(generated_backgrounds[parent_id], extension_prompt, direction, seed=seed)
+                    if not isinstance(extended, (tuple, list)) or len(extended) != 2:
+                        raise RuntimeError("Connected AI room extension must return (updated_parent_image, new_child_image).")
+                    updated_parent, child = extended
+                    if not isinstance(updated_parent, Image.Image):
+                        updated_parent = Image.fromarray(np.asarray(updated_parent))
+                    if not isinstance(child, Image.Image):
+                        child = Image.fromarray(np.asarray(child))
+                    generated_backgrounds[parent_id] = ImageOps.fit(
+                        updated_parent.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS
+                    ).convert("RGBA")
+                    generated_backgrounds[room_id] = ImageOps.fit(
+                        child.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS
+                    ).convert("RGBA")
+                    room_art_meta[parent_id]["seam_adjusted_by_child"] = room_id
+                    room_art_meta[room_id] = {
+                        "source": "stable_diffusion_inpaint_connected_extension",
+                        "parent_room": parent_id, "direction": direction,
+                    }
         finally:
-            if art_generator is None:
+            if art_generator is None or outpaint_generator is None:
                 unload_level_art_pipeline()
 
     # AI semantic segmentation is run after diffusion generation so both large
@@ -919,7 +1045,7 @@ def build_level_forge_export(
         reference = refs[room_spec["ref_index"]]
         if room_spec["id"] in generated_backgrounds:
             background = generated_backgrounds[room_spec["id"]]
-            art_source = "stable_diffusion_img2img"
+            art_source = room_art_meta.get(room_spec["id"], {}).get("source", "stable_diffusion_img2img")
         else:
             background = ImageOps.fit(reference.convert("RGB"), (width, height), method=Image.Resampling.LANCZOS).convert("RGBA")
             art_source = "reference_image_reuse"
@@ -974,6 +1100,8 @@ def build_level_forge_export(
         room_reports.append({
             "room_id": room.room_id, "name": room.name, "reference_index": room_spec["ref_index"],
             "environment_art_source": art_source, "environment_prompt": room_spec.get("environment_prompt", ""),
+            "environment_art_parent_room": room_art_meta.get(room.room_id, {}).get("parent_room"),
+            "environment_art_link_direction": room_art_meta.get(room.room_id, {}).get("direction"),
             "terrain_source": terrain_source, "hazard_source": hazard_source,
             "semantic_report": semantic_reports.get(room.room_id),
             "terrain_collision_polygon_count": len(terrain_polys), "hazard_area_polygon_count": len(hazard_polys),
@@ -1038,7 +1166,9 @@ def build_level_forge_export(
     if any(room.dark_room for room in rooms) and not enable_torch_light:
         validation["warnings"].append("Dark rooms are enabled but the player torch is disabled. Add a custom light source or enable the torch.")
     if not generate_environment_art:
-        validation["warnings"].append("AI environment artwork is disabled; room images reuse the supplied references. Enable generation for new room variants.")
+        validation["warnings"].append("AI environment artwork is disabled; room images reuse the supplied references. Enable generation for connected room extension.")
+    elif effective_art_strategy == "Connected AI room extension":
+        validation["warnings"].append("Connected AI room extension generates adjacent backgrounds from one shared inpaint canvas. Review every room boundary and collision opening; image continuity does not create gameplay collision automatically.")
     if len(rooms) >= MAX_ROOMS:
         validation["warnings"].append("64-room project generated. Larger worlds should be split into connected Godot scene packs for faster editor and runtime loading.")
 
@@ -1073,6 +1203,7 @@ def build_level_forge_export(
         "schema_version": "2.1", "layout_name": spec["layout_name"], "target": target_engine,
         "room_size": [width, height], "tile_size": int(tile_size),
         "biome_style_notes": biome_prompt, "biome_profile": "BiomeProfile.json",
+        "environment_art_strategy": effective_art_strategy if generate_environment_art else "disabled",
         "room_count": len(rooms), "max_supported_rooms": MAX_ROOMS,
         "tilemap_api": (GODOT4_TARGETS[target_engine]["tile_api"] if target_engine in GODOT4_TARGETS else "TileMap AutoTile"),
         "features": {
@@ -1112,7 +1243,11 @@ def build_level_forge_export(
             if file.is_file():
                 zf.write(file, file.relative_to(work).as_posix())
     feature_names = []
-    if generate_environment_art: feature_names.append("AI room artwork")
+    if generate_environment_art:
+        feature_names.append(
+            "connected AI room outpainting" if effective_art_strategy == "Connected AI room extension"
+            else "independent AI room variations"
+        )
     if auto_semantic_platforms: feature_names.append("semantic terrain proposals")
     if build_autotiles: feature_names.append("47-variant autotiles")
     if include_gameplay_logic: feature_names.append("starter gameplay framework")

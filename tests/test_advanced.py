@@ -47,12 +47,13 @@ def test_wind_animation_returns_loopable_rgba_frames():
     assert all(f.mode == "RGBA" and f.size == image.size for f in frames)
 
 
-def test_loop_seam_correction_makes_endpoint_exact():
+def test_loop_seam_correction_reduces_seam_without_duplicate_endpoint():
     frames = [Image.new("RGBA", (12, 12), (i * 20, 10, 20, 255)) for i in range(8)]
     corrected = correct_loop_seam(frames, blend_frames=3)
     assert len(corrected) == len(frames)
-    assert seam_error(corrected) == pytest.approx(0.0)
-    assert corrected[0].getpixel((0, 0)) == corrected[-1].getpixel((0, 0))
+    assert seam_error(corrected) < seam_error(frames)
+    assert corrected[0].getpixel((0, 0)) == frames[0].getpixel((0, 0))
+    assert corrected[-1].getpixel((0, 0)) != corrected[0].getpixel((0, 0))
 
 
 def test_temporal_normals_preserve_count_and_normalized_encoding():
@@ -177,3 +178,70 @@ def test_reconstruction_behind_mode_requires_transparency():
             source, mask, "missing tail segment", pipeline=object(),
             composite_mode="Behind original (transparent sprite)", max_side=256,
         )
+
+
+def test_idle_humanoid_keeps_both_feet_fixed_while_upper_body_can_breathe():
+    from sonar2d_generator.rigs import fit_rig_coordinates_to_canvas
+    source_rig = default_rig("Humanoid")
+    rig = fit_rig_coordinates_to_canvas(source_rig, (1236, 1273), (512, 768))
+    base = {node["name"]: (node["x"], node["y"]) for node in rig["nodes"]}
+    poses = generate_pose_sequence(rig, "Idle / subtle motion", 16, loop=True)
+    for side in ("left", "right"):
+        for joint in ("ankle", "toe"):
+            name = f"{side}_{joint}"
+            assert all(pose[name] == pytest.approx(base[name], abs=1e-10) for pose in poses)
+    # The idle remains alive: the pelvis moves slightly for breathing.
+    assert any(np.linalg.norm(np.subtract(pose["pelvis"], base["pelvis"])) > 1e-4 for pose in poses)
+
+
+def test_walk_run_stance_foot_is_pinned_to_its_ground_anchor():
+    from sonar2d_generator.rigs import fit_rig_coordinates_to_canvas
+    rig = fit_rig_coordinates_to_canvas(default_rig("Humanoid"), (1236, 1273), (512, 768))
+    base = {node["name"]: (node["x"], node["y"]) for node in rig["nodes"]}
+    poses = generate_pose_sequence(rig, "Run / fast locomotion", 16, loop=True)
+    # At phase pi the left leg is in its stance half-cycle.
+    assert poses[8]["left_ankle"] == pytest.approx(base["left_ankle"], abs=1e-10)
+    assert poses[8]["left_toe"] == pytest.approx(base["left_toe"], abs=1e-10)
+    # At phase zero the right leg is in stance.
+    assert poses[0]["right_ankle"] == pytest.approx(base["right_ankle"], abs=1e-10)
+    assert poses[0]["right_toe"] == pytest.approx(base["right_toe"], abs=1e-10)
+
+
+def test_custom_keyframes_override_automatic_foot_contact_lock():
+    import json
+    from sonar2d_generator.rigs import fit_rig_coordinates_to_canvas
+    rig = fit_rig_coordinates_to_canvas(default_rig("Humanoid"), (1236, 1273), (512, 768))
+    custom = json.dumps({"keyframes": [
+        {"frame": 0, "angles": {"left_hip": 0}},
+        {"frame": 4, "angles": {"left_hip": 40}},
+    ]})
+    poses = generate_pose_sequence(rig, "Idle", 5, loop=False, custom_pose_json=custom)
+    assert poses[0]["left_knee"] != poses[4]["left_knee"]
+
+
+def test_loop_correction_uses_motion_compensated_warp_for_translated_subject():
+    from sonar2d_generator.looping import correct_loop_seam_with_report
+
+    def frame_at(x):
+        image = Image.new("RGBA", (96, 64), (0, 0, 0, 0))
+        ImageDraw.Draw(image).ellipse((x - 8, 22, x + 8, 42), fill=(230, 80, 30, 255))
+        return image
+
+    frames = [frame_at(20), frame_at(22), frame_at(25), frame_at(28), frame_at(31)]
+    corrected, report = correct_loop_seam_with_report(frames, blend_frames=3)
+    assert len(corrected) == len(frames)
+    assert corrected[0].tobytes() == frames[0].tobytes()
+    assert report.applied is True
+    assert "optical-flow" in report.method
+    assert report.seam_error_after < report.seam_error_before
+
+
+def test_loop_correction_never_overwrites_protected_final_keyframe():
+    from sonar2d_generator.looping import correct_loop_seam_with_report
+
+    frames = [Image.new("RGBA", (48, 48), (i * 50, 20, 30, 255)) for i in range(5)]
+    corrected, report = correct_loop_seam_with_report(frames, blend_frames=3, protected_indices=(4,))
+    assert corrected[-1].tobytes() == frames[-1].tobytes()
+    assert corrected[0].tobytes() == frames[0].tobytes()
+    assert report.applied is False
+    assert report.reason == "final_keyframe_protected_loop_endpoint_may_remain_open"

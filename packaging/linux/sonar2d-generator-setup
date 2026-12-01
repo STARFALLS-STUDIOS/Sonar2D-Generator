@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export SONAR2D_APP_ROOT="/opt/sonar2d-generator"
+exec /usr/bin/python3 /usr/lib/sonar2d-generator/setup_runtime.py "$@"

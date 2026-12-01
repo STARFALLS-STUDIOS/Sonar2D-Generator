@@ -1,9 +1,18 @@
-include README.md
+include README.md RELEASE_AUDIT.md
 include LICENSE-CODE LICENSE-ASSETS NOTICE.md README-LICENSING.md
 include CHANGELOG.md CONTRIBUTING.md CITATION.cff pyproject.toml
-include requirements-colab.txt requirements-test.txt requirements-background-removal.txt
+include requirements-colab.txt requirements-local.txt requirements-test.txt requirements-background-removal.txt requirements-mocap.txt requirements-ai-video.txt install_ai_video.py
 include Soñar2D*ipynb
 recursive-include docs *.md
+recursive-include docs/part_templates *.json
 recursive-include examples *.json
 recursive-include sonar2d_generator *.py
+include launch_local.py launch_gtk.py local_dashboard.py
+include install_desktop.sh uninstall_desktop.sh
+recursive-include share *
+recursive-include scripts *.py
 recursive-include tests *.py
+
+include setup_runtime.py
+recursive-include packaging *
+include scripts/build_linux_deb.sh

@@ -4,46 +4,57 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "sonar2d-generator"
-version = "0.13.1"
+version = "0.24.1"
 description = "AI-assisted 2D sprite animation, asset reconstruction, and Godot level generation toolkit"
 readme = "README.md"
-requires-python = ">=3.10"
+requires-python = ">=3.10,<3.15"
 license = "GPL-3.0-only"
 license-files = ["LICENSE-CODE", "LICENSE-ASSETS", "NOTICE.md", "README-LICENSING.md"]
 authors = [{ name = "STARFALLS STUDIOS" }]
 keywords = ["2D", "game-development", "sprite-animation", "Godot", "generative-AI", "Colab"]
 classifiers = [
-  "Development Status :: 3 - Alpha",
+  "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
-  "Operating System :: OS Independent",
+  "Operating System :: POSIX :: Linux",
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.10",
   "Programming Language :: Python :: 3.11",
   "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
   "Topic :: Games/Entertainment",
   "Topic :: Multimedia :: Graphics",
 ]
 dependencies = [
-  "gradio>=5.0,<6.0",
-  "numpy>=1.26,<2.0",
+  "gradio>=5.0,<7.0",
+  "numpy>=1.26; python_version < '3.14'",
+  "numpy>=2.5.5; python_version >= '3.14'",
   "Pillow>=10.0",
   "imageio>=2.34",
   "imageio-ffmpeg>=0.5",
-  "opencv-python-headless>=4.10",
+  "opencv-contrib-python>=4.10; python_version < '3.14'",
+  "opencv-contrib-python>=5.1.0.95; python_version >= '3.14'",
   "soundfile>=0.12.1",
 ]
 
 [project.optional-dependencies]
+local = ["psutil>=5.9"]
 ai = [
   "diffusers>=0.35.0,<0.44",
   "transformers>=4.44.0,<5.0",
-  "accelerate>=0.34.0",
   "safetensors>=0.4.3",
   "sentencepiece>=0.2.0",
   "huggingface_hub>=0.26.0",
+  "PyYAML>=6.0.1",
 ]
 background-removal = ["rembg[cpu]>=2.0.60", "onnxruntime>=1.18"]
+mocap = ["mediapipe>=1.1.0,<2"]
+opencl-image = ["pyopencl>=2025.2.6"]
 test = ["pytest>=8.0"]
+
+[project.scripts]
+sonar2d-gtk = "launch_gtk:main"
+sonar2d-web = "launch_local:main"
 
 [project.urls]
 Homepage = "https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator"
@@ -52,5 +63,5 @@ Issues = "https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/issues"
 
 [tool.setuptools]
 packages = ["sonar2d_generator"]
-py-modules = ["app"]
+py-modules = ["app", "launch_local", "launch_gtk", "local_dashboard", "setup_runtime", "install_ai_video"]
 include-package-data = true

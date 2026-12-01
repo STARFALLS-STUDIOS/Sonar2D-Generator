@@ -1,0 +1,47 @@
+{
+  "version": 1,
+  "profile": "Hinged prop",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "base",
+      "file": "base.png",
+      "bone": [
+        "base",
+        "hinge"
+      ],
+      "pivot_node": "base",
+      "z_order": 10,
+      "required": true
+    },
+    {
+      "name": "hinge",
+      "file": "hinge.png",
+      "bone": [
+        "hinge",
+        "lid_tip"
+      ],
+      "pivot_node": "hinge",
+      "z_order": 20,
+      "required": true
+    },
+    {
+      "name": "lid",
+      "file": "lid.png",
+      "bone": [
+        "hinge",
+        "lid_tip"
+      ],
+      "pivot_node": "hinge",
+      "z_order": 30,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

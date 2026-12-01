@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "profile": "Plant / grass",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "root_stem",
+      "file": "root_stem.png",
+      "bone": [
+        "root",
+        "stem_1"
+      ],
+      "pivot_node": "root",
+      "z_order": 20,
+      "required": true
+    },
+    {
+      "name": "middle_stem",
+      "file": "middle_stem.png",
+      "bone": [
+        "stem_1",
+        "stem_2"
+      ],
+      "pivot_node": "stem_1",
+      "z_order": 22,
+      "required": true
+    },
+    {
+      "name": "upper_stem",
+      "file": "upper_stem.png",
+      "bone": [
+        "stem_2",
+        "stem_3"
+      ],
+      "pivot_node": "stem_2",
+      "z_order": 24,
+      "required": true
+    },
+    {
+      "name": "left_blade",
+      "file": "left_blade.png",
+      "bone": [
+        "stem_2",
+        "blade_left"
+      ],
+      "pivot_node": "stem_2",
+      "z_order": 10,
+      "required": true
+    },
+    {
+      "name": "left_blade_tip",
+      "file": "left_blade_tip.png",
+      "bone": [
+        "blade_left",
+        "blade_left_tip"
+      ],
+      "pivot_node": "blade_left",
+      "z_order": 8,
+      "required": true
+    },
+    {
+      "name": "right_blade",
+      "file": "right_blade.png",
+      "bone": [
+        "stem_2",
+        "blade_right"
+      ],
+      "pivot_node": "stem_2",
+      "z_order": 32,
+      "required": true
+    },
+    {
+      "name": "right_blade_tip",
+      "file": "right_blade_tip.png",
+      "bone": [
+        "blade_right",
+        "blade_right_tip"
+      ],
+      "pivot_node": "blade_right",
+      "z_order": 34,
+      "required": true
+    },
+    {
+      "name": "top_leaf",
+      "file": "top_leaf.png",
+      "bone": [
+        "stem_3",
+        "top_leaf"
+      ],
+      "pivot_node": "stem_3",
+      "z_order": 40,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

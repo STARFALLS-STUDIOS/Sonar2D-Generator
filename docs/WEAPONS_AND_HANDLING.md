@@ -42,7 +42,7 @@ Example grip layouts are provided in `examples/prop_grips/` for a one-handed swo
 
 ## Tips and limitations
 
-- Use RGBA PNGs. If the prop image is opaque and background removal is enabled, the optional rembg stage isolates it before attachment.
+- Use RGBA PNGs. If the prop image is opaque and background removal is enabled, the built-in CPU segmentation isolates it automatically; optional rembg can improve difficult backgrounds.
 - For a horizontal sword sprite, the primary grip point is typically near the handle end. Use the angle offset to align the handle with the forearm.
 - For a staff or greatsword, set the secondary grip point to the second hand position. If the object stretches too much, move the two source grip points closer together or adjust the scale.
 - **Render prop over character** draws the whole prop over the character. Disable it to put the prop behind the full character sprite. A separate foreground hand layer is needed for exact finger-over-grip occlusion.

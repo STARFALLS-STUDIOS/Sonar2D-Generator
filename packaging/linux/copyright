@@ -1,0 +1,22 @@
+Format: https://www.debian.org/doc/packaging-manuals/copyright-format/1.0/
+Upstream-Name: Soñar2D Generator
+Source: https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator
+
+Files: *.py *.sh *.toml *.yml *.cff
+Copyright: 2026 STARFALLS STUDIOS
+License: GPL-3.0-only
+ The application source code and executable project logic are licensed under
+ the GNU General Public License version 3 only. See LICENSE-CODE.
+
+Files: *.md *.svg *.json *.ipynb *.txt
+Copyright: 2026 STARFALLS STUDIOS
+License: CC-BY-SA-4.0
+ Original non-code creative assets and authored written material are licensed
+ under Creative Commons Attribution-ShareAlike 4.0 International. See
+ LICENSE-ASSETS and README-LICENSING.md.
+
+Files: downloaded model weights, datasets, and third-party software
+Copyright: respective upstream authors
+License: other
+ Third-party Python packages, model weights, datasets, and other external
+ materials retain their respective upstream license and usage terms.

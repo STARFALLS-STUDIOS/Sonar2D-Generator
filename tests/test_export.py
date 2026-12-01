@@ -88,3 +88,16 @@ def test_package_outputs_foreground_hand_and_multirider_layers(tmp_path: Path):
     assert "sprite_sheet_hand_foreground.png" in names
     assert "sprite_sheet_mount_base.png" in names
     assert "sprite_sheet_rider_one.png" in names
+
+def test_cpu_normal_map_provenance_is_not_mislabeled_as_marigold(tmp_path: Path):
+    frames = [Image.new("RGBA", (24, 32), (20, 40, 60, 255)) for _ in range(2)]
+    normals = [Image.new("RGBA", (24, 32), (128, 128, 255, 255)) for _ in frames]
+    import json
+    package_sprite_outputs(
+        frames, tmp_path, output_frame_count=2, columns=2, cell_width=24, cell_height=32,
+        normal_frames=normals, metadata={"normal_generation_method": "CPU height-gradient fallback"},
+    )
+    metadata = json.loads((tmp_path / "metadata.json").read_text(encoding="utf-8"))
+    assert metadata["normal_map_space"].startswith("Approximate CPU height-gradient normals")
+    assert "Marigold" not in metadata["normal_map_space"]
+

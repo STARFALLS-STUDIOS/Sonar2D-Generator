@@ -209,3 +209,131 @@ def test_autotile_variants_share_identical_rgb_for_cross_tile_seams(tmp_path):
         rgba = atlas[y:y + 16, x:x + 16, :]
         opaque = rgba[..., 3] > 0
         assert np.array_equal(rgba[..., :3][opaque], base[opaque]), f"RGB mismatch in opaque pixels of autotile variant {tile['index']}"
+
+
+def test_connected_room_plan_uses_graph_direction_and_reverse_direction():
+    from sonar2d_generator.level_art import connected_room_art_plan
+    plan = connected_room_art_plan(
+        ["start", "east", "north", "island"],
+        [
+            {"from": "start", "to": "east", "direction": "right"},
+            {"from": "north", "to": "east", "direction": "down"},
+        ],
+    )
+    by_id = {item["room_id"]: item for item in plan}
+    assert by_id["start"]["parent_room"] is None
+    assert by_id["east"]["parent_room"] == "start"
+    assert by_id["east"]["direction"] == "right"
+    assert by_id["north"]["parent_room"] == "east"
+    assert by_id["north"]["direction"] == "up"
+    assert by_id["island"]["parent_room"] is None
+
+
+def test_connected_room_extension_outpaints_single_shared_canvas():
+    from types import SimpleNamespace
+    from sonar2d_generator.level_art import generate_connected_room_extension
+
+    class FakePipeline:
+        def __init__(self):
+            self.call = None
+        def __call__(self, **kwargs):
+            self.call = kwargs
+            arr = np.asarray(kwargs["image"], dtype=np.uint8).copy()
+            mask = np.asarray(kwargs["mask_image"], dtype=np.uint8) > 0
+            arr[mask] = (120, 180, 210)
+            return SimpleNamespace(images=[Image.fromarray(arr, "RGB")])
+
+    pipe = FakePipeline()
+    source = Image.new("RGB", (320, 180), (20, 40, 60))
+    parent, child = generate_connected_room_extension(
+        source, "continue the cave", "right", seed=4, steps=8,
+        max_side=256, pipeline=pipe,
+    )
+    assert parent.size == source.size and child.size == source.size
+    assert pipe.call is not None
+    assert pipe.call["image"].size == pipe.call["mask_image"].size
+    assert pipe.call["image"].size == (512, 288) or pipe.call["image"].size == (512, 144)
+    assert np.asarray(child).mean() > 50
+    assert "negative_prompt" in pipe.call
+
+
+def test_connected_room_art_uses_reference_root_then_neighbor_outpainting(tmp_path):
+    root_calls = []
+    extension_calls = []
+
+    def fake_root(reference_image, prompt, **kwargs):
+        root_calls.append((prompt, kwargs))
+        return Image.new("RGB", reference_image.size, (80, 100, 120))
+
+    def fake_extension(parent_image, prompt, direction, **kwargs):
+        extension_calls.append((parent_image.copy(), prompt, direction, kwargs))
+        parent = Image.new("RGB", parent_image.size, (90, 110, 130))
+        child = Image.new("RGB", parent_image.size, (100 + len(extension_calls), 130, 150))
+        return parent, child
+
+    graph = {
+        "rooms": [{"id": "start"}, {"id": "east"}, {"id": "upper"}],
+        "connections": [
+            {"from": "start", "to": "east", "direction": "right"},
+            {"from": "east", "to": "upper", "direction": "up"},
+        ],
+    }
+    result = build_level_forge_export(
+        [reference()], room_graph_json=json.dumps(graph), target_room_count=3,
+        generate_environment_art=True, art_strategy="Connected AI room extension",
+        art_generator=fake_root, outpaint_generator=fake_extension,
+        room_width=320, room_height=180, tile_size=16,
+        build_autotiles=False, output_root=tmp_path,
+    )
+    assert len(root_calls) == 1
+    assert len(extension_calls) == 2
+    reports = {r["room_id"]: r for r in result["validation"]["rooms"]}
+    assert reports["start"]["environment_art_source"] == "stable_diffusion_img2img_root"
+    assert reports["east"]["environment_art_source"] == "stable_diffusion_inpaint_connected_extension"
+    assert reports["east"]["environment_art_parent_room"] == "start"
+    assert reports["east"]["environment_art_link_direction"] == "right"
+    assert reports["upper"]["environment_art_parent_room"] == "east"
+    assert reports["upper"]["environment_art_link_direction"] == "up"
+    manifest = json.loads((Path(result["job_dir"]) / "level_manifest.json").read_text())
+    assert manifest["environment_art_strategy"] == "Connected AI room extension"
+
+
+def test_default_layout_has_curated_room_types_and_gameplay_seeds():
+    spec = parse_level_spec("", 8, reference_count=1)
+    rooms = spec["rooms"]
+    assert len({room["name"] for room in rooms}) >= 6
+    assert all(room.get("environment_prompt") for room in rooms)
+    assert rooms[0]["checkpoint"] is True
+    assert any(room["hazard_polygons"] for room in rooms)
+    assert any(room["enemies"] for room in rooms)
+    assert sum(len(room["ability_pickups"]) for room in rooms) >= 1
+    assert any(len(room["terrain_polygons"]) > 1 for room in rooms)
+
+
+def test_connected_extension_mask_has_feathered_parent_overlap():
+    from sonar2d_generator.level_art import _make_extension_canvas
+
+    source = Image.new("RGB", (320, 180), (30, 50, 70))
+    canvas, mask, parent_box, child_box = _make_extension_canvas(source, "right", 256)
+    mask_arr = np.asarray(mask)
+    width = canvas.width // 2
+    seam = mask_arr[canvas.height // 2, width - 32:width]
+    assert seam[0] == 0 and seam[-1] > 240
+    assert np.all(np.diff(seam.astype(np.int16)) >= 0)
+    assert np.all(mask_arr[:, width:] == 255)
+    assert np.all(mask_arr[:, :width - 32] == 0)
+    assert parent_box == (0, 0, width, canvas.height)
+    assert child_box == (width, 0, canvas.width, canvas.height)
+
+
+def test_connected_extension_mask_feathers_all_four_directions():
+    from sonar2d_generator.level_art import _make_extension_canvas
+
+    source = Image.new("RGB", (320, 180), (30, 50, 70))
+    for direction in ("left", "right", "up", "down"):
+        canvas, mask, parent_box, child_box = _make_extension_canvas(source, direction, 256)
+        mask_arr = np.asarray(mask)
+        assert canvas.size == mask.size
+        assert mask_arr.min() == 0 and mask_arr.max() == 255
+        assert parent_box[2] - parent_box[0] > 0 and parent_box[3] - parent_box[1] > 0
+        assert child_box[2] - child_box[0] > 0 and child_box[3] - child_box[1] > 0

@@ -1,7 +1,10 @@
+--only-binary=numpy,opencv-contrib-python
 pytest>=8.0
 Pillow>=10.0
-numpy>=1.26,<2.0
+numpy>=1.26; python_version < "3.14"
+numpy>=2.5.5; python_version >= "3.14"
 soundfile>=0.12.1
-opencv-python-headless>=4.10
+opencv-contrib-python>=4.10; python_version < "3.14"
+opencv-contrib-python>=5.1.0.95; python_version >= "3.14"
 imageio>=2.34
 imageio-ffmpeg>=0.5

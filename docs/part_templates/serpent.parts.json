@@ -1,0 +1,102 @@
+{
+  "version": 1,
+  "profile": "Serpent",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "body_segment_1",
+      "file": "body_segment_1.png",
+      "bone": [
+        "body_0",
+        "body_1"
+      ],
+      "pivot_node": "body_0",
+      "z_order": 21,
+      "required": true
+    },
+    {
+      "name": "body_segment_2",
+      "file": "body_segment_2.png",
+      "bone": [
+        "body_1",
+        "body_2"
+      ],
+      "pivot_node": "body_1",
+      "z_order": 22,
+      "required": true
+    },
+    {
+      "name": "body_segment_3",
+      "file": "body_segment_3.png",
+      "bone": [
+        "body_2",
+        "body_3"
+      ],
+      "pivot_node": "body_2",
+      "z_order": 23,
+      "required": true
+    },
+    {
+      "name": "body_segment_4",
+      "file": "body_segment_4.png",
+      "bone": [
+        "body_3",
+        "body_4"
+      ],
+      "pivot_node": "body_3",
+      "z_order": 24,
+      "required": true
+    },
+    {
+      "name": "body_segment_5",
+      "file": "body_segment_5.png",
+      "bone": [
+        "body_4",
+        "body_5"
+      ],
+      "pivot_node": "body_4",
+      "z_order": 25,
+      "required": true
+    },
+    {
+      "name": "body_segment_6",
+      "file": "body_segment_6.png",
+      "bone": [
+        "body_5",
+        "body_6"
+      ],
+      "pivot_node": "body_5",
+      "z_order": 26,
+      "required": true
+    },
+    {
+      "name": "body_segment_7",
+      "file": "body_segment_7.png",
+      "bone": [
+        "body_6",
+        "body_7"
+      ],
+      "pivot_node": "body_6",
+      "z_order": 27,
+      "required": true
+    },
+    {
+      "name": "head",
+      "file": "head.png",
+      "bone": [
+        "body_7",
+        "head"
+      ],
+      "pivot_node": "body_7",
+      "z_order": 60,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

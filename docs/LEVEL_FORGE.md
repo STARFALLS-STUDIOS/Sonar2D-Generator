@@ -1,6 +1,6 @@
-# Level Forge — AI-assisted 2D Metroidvania world generation
+# Level Forge — AI-assisted 2D Metroidvania world generation (v0.24.1)
 
-Level Forge converts one or more environment references into an editable multi-room Godot 3.x or Godot 4.x platformer project. Version 0.11 supports **1–64 rooms per project**, up to 64 reference images and up to 256 directional room connections. A single uploaded image can be reused as the biome reference for all 64 rooms; room-specific prompts and deterministic seed offsets produce different chamber variations.
+Level Forge converts one or more **biome/style references** into an editable multi-room Godot 3.x or Godot 4.x platformer project. v0.24 supports **1–64 rooms per project**, up to 64 style references and up to 256 directional room connections. References are style anchors—not a requirement to provide a finished image for every room. The default workflow designs a room graph, generates a seed chamber, and then extends connected neighbors from the generated rooms using masked AI inpainting.
 
 The generator intentionally separates **art direction**, **semantic suggestions**, and **authoritative collision geometry**. AI may invent visual details and propose likely floor pixels, but the user remains able to inspect and edit collision masks and room connectivity.
 
@@ -8,8 +8,9 @@ The generator intentionally separates **art direction**, **semantic suggestions*
 
 | Feature | What it does | Runtime / output |
 |---|---|---|
-| Biome reconstruction | Analyzes reference palette and shared notes; builds a common style prompt used for every generated room | CPU profile + optional Stable Diffusion img2img |
-| New room artwork | Creates distinct image-to-image room variations, using reference index, room name, prompt, palette and stable room seed | Optional FP16 Diffusers model; one room generated at a time |
+| Biome/style profile | Analyzes reference palette, luminance and shared notes; creates a common biome prompt and stable style constraints | CPU profile; no manual room-by-room prompting required |
+| Connected AI room extension | Generates a seed room from a style reference, then follows the room graph and outpaints each neighbor from the updated parent room through a feathered shared seam | Local Diffusers img2img + inpainting models; deterministic per-room seeds |
+| Independent room variations | Optional alternate strategy that makes separate reference-conditioned img2img variations rather than spatially connected outpainting | Local Diffusers img2img |
 | Semantic platform proposals | DPT ADE20K labels pixels and proposes floor/ground/grass/stone/road/bridge-like areas | Optional CUDA inference; editable magenta mask |
 | Terrain editor | Paint the first room's collision mask; every other room can use semantic candidates or normalized polygons | Pillow / OpenCV |
 | Seamless autotiles | Generates a periodic base texture and 47 alpha-shaped 3x3-minimal connectivity variants | Per-room atlas + Godot EditorScript creates TileSet / TileMap |
@@ -20,13 +21,14 @@ The generator intentionally separates **art direction**, **semantic suggestions*
 
 ## Colab workflow
 
-1. Upload your primary environment image. You may add up to 63 more reference images to inform different rooms/areas of the same world.
-2. Choose the target room count (1–64). If the room graph JSON is blank, Level Forge creates a connected snake grid with up to eight columns and reuses reference images round-robin. With one image and 64 rooms, every room is conditioned on that same reference plus a distinct room prompt/seed.
-3. Enter a biome bible: palette, climate, materials, lighting, architecture, plant types and atmosphere. Example: `rainy alien blue-bamboo forest, wet basalt platforms, cyan bioluminescent moss, distant fungal cliffs, layered mist, heavy rainfall`.
-4. Enable **Generate new environment artwork** to run Stable Diffusion v1.5 img2img for every room. This is optional and much slower than the geometry-only path. The T4-oriented configuration uses FP16, CPU offload, VAE slicing/tiling, 512px generation size and 8–40 steps. The model downloads on first use.
-5. Enable **Automatically propose platforms** to run DPT ADE20K on each room image. It chooses candidate semantic classes such as floor, earth, grass, sand, road, stairs, bridge and rock. It does not understand game physics; inspect and refine the first room's painted mask and/or each room's JSON polygons.
-6. Enable the 47-variant autotile atlas. The Python stage creates a periodic base texture, a 8×6 atlas (47 used cells) and a JSON manifest for every room. In the selected Godot editor run `scripts/BuildAutotiles.gd` once from the Script Editor. It creates `TerrainTileset.tres` and `TerrainTileMap.tscn`, then inserts the generated tile map into each `Room.tscn`. The Godot 4.3+ target uses TileMapLayer.
-7. Edit the room graph JSON for custom geometry, enemies, checkpoints and ability pickups. Download the Godot ZIP and review `LevelValidation.json`.
+1. Upload a primary image that establishes the **biome, art style, palette, lighting and material language**. Add up to 63 optional references for additional visual motifs. You do not need a separate finished room image for each output room.
+2. Choose 1–64 rooms. Leave the room graph blank to use a curated connected Metroidvania layout with distinct entrances, passages, groves, vertical shafts, hazards, shrines and landmarks. Edit the graph only when you need custom topology, coordinates, special connections or gameplay placement.
+3. Enter optional biome notes. Example: `rainy alien blue-bamboo forest, wet basalt platforms, cyan bioluminescent moss, distant fungal cliffs, layered mist, heavy rainfall`. Level Forge combines these notes with the reference palette to form a shared biome prompt.
+4. Keep **AI-extend every connected room** enabled and choose **Connected AI room extension**. Level Forge generates a seed chamber from the biome reference, walks a spanning forest of the room graph, and uses masked inpainting on each neighbor's actual generated parent image. The shared canvas is split into two adjacent room crops, and a feathered boundary strip allows floor/architecture continuity to be repaired. Each room uses a deterministic seed and a room-specific prompt. Models download once and are cached locally; there is no hosted API, credit meter or app-side generation quota.
+   **Graph note:** each connected component is extended along a deterministic spanning tree. Extra loop/cycle connections still control navigation and room exits, but they are not yet jointly optimized as a multi-room image panorama. When a room has two or more generated neighbors, the first parent path seeds its artwork; inspect the other connection seams in the exported overview.
+5. Choose **Independent AI variations** only when you prefer rooms to be separately reference-conditioned rather than spatially extended.
+6. Keep **Automatically propose platforms** enabled to run DPT ADE20K on each generated room. It suggests semantic ground/surface regions and creates editable terrain candidates. This is still not a physics oracle: inspect gaps, pits, ledges, jump arcs and room exits. The first-room terrain editor and optional per-room polygons remain available for corrections.
+7. Enable the 47-variant autotile atlas and download the Godot ZIP. Run `scripts/BuildAutotiles.gd` once in the selected Godot editor to create and insert the terrain TileSet/TileMap or TileMapLayer. Review `LevelValidation.json` and test traversal in the engine.
 
 ## Room graph JSON schema
 
@@ -88,13 +90,13 @@ Connections use `from`, `to`, and `direction` (`right`, `left`, `up`, `down`). T
 
 Optional checkpoint: `Intel/dpt-large-ade` semantic segmentation. The model's ADE20K label map is filtered for likely ground/surface classes, then morphology and connected-component filtering create a candidate binary mask. The candidate is resized to the room geometry and converted to collision polygons. It is intentionally a suggestion, not a final collision oracle. It may miss narrow ledges, classify decorative rock as ground, include a painted floor mural, or fail on stylized game art. Always inspect platform top edges, pits and hidden pathways manually.
 
-The terrain ImageEditor mask applies to **room 1 only**. For every other room, Level Forge uses DPT candidates when enabled and available, otherwise the room's normalized JSON polygons (defaulting to a bottom floor). This prevents a single painted mask from being copied onto all 64 generated backgrounds.
+The terrain ImageEditor mask applies to **room 1 only**. For every other room, Level Forge uses DPT candidates when enabled and available, otherwise the room's normalized JSON polygons (defaulting to a bottom floor). This prevents a single painted mask from being copied onto all 64 generated backgrounds. Automatic candidates reduce repetitive masking but remain editable; no AI model can infer intended platforming gameplay with guaranteed accuracy from decorative artwork alone.
 
 ## Biome reconstruction and art generation
 
-A lightweight CPU profile samples up to the first 16 references and derives a dominant quantized palette, mean luminance, basic color-family descriptors and user biome notes. The prompt builder shares this biome profile across all rooms and appends room-specific chamber descriptions. Stable per-room seeds make a run repeatable when model/version/runtime are unchanged.
+A lightweight CPU profile samples up to the first 16 references and derives a dominant quantized palette, mean luminance, basic color-family descriptors and user biome notes. The biome profile is reused across the complete graph. A root room is generated from a reference and its room prompt; connected rooms are then produced by a masked inpainting pass using the actual generated neighbor as the context image. The inpaint canvas contains the parent and child side-by-side; its editable mask covers the new room and a narrow feathered boundary on the parent side. Both room crops are cut from that single generated canvas, and the updated parent image is reused when generating its next neighbor. This is spatially more coherent than independent img2img variations and reduces the amount of manual room-art setup.
 
-The current image generator is a Diffusers Stable Diffusion 1.5 image-to-image pipeline. It uses one selected reference per room as its visual starting point and can change layout details. It is **not** a multi-view reconstruction system and cannot guarantee that adjacent rooms align perfectly at their doors, that every generated ledge is physically traversable, or that the art will be identical between model versions. Review images and collision geometry as a level-design pass.
+The current implementation uses local Diffusers Stable Diffusion 1.5 img2img and inpainting pipelines for the default T4-oriented model profile. The configured inpainting checkpoint `stable-diffusion-v1-5/stable-diffusion-inpainting` is distributed under CreativeML OpenRAIL-M; review the [upstream model card and license](https://huggingface.co/stable-diffusion-v1-5/stable-diffusion-inpainting) before using or redistributing weights. The weights are downloaded separately and are not included in Soñar2D packages. It can still produce discontinuities, repeated motifs, malformed architecture or non-traversable ledges. A generated image is an art suggestion, not a navigable level layout. The room graph supplies topology; DPT and masks suggest collision surfaces; the user must play-test the exported world. Model weights retain their upstream license and are not relicensed by Soñar2D. Model generation is local and uses the local cache; hardware, electricity, disk and network costs are borne by the user.
 
 ## Seamless 47-variant autotiles
 

@@ -268,6 +268,15 @@ def package_sprite_outputs(
         mux_audio_into_video(mp4_path, Path(audio_path))
 
     meta = dict(metadata or {})
+    normal_method = str(meta.get("normal_generation_method") or "").lower()
+    if normal_sheet_path is None:
+        normal_space_description = None
+    elif "marigold" in normal_method:
+        normal_space_description = f"Marigold-estimated screen-space normals; {normal_map_convention} convention"
+    elif "cpu" in normal_method or "height-gradient" in normal_method:
+        normal_space_description = f"Approximate CPU height-gradient normals; {normal_map_convention} convention"
+    else:
+        normal_space_description = f"Screen-space normal map; generation method not identified; {normal_map_convention} convention"
     meta.update({
         "frame_count": len(selected),
         "columns": columns,
@@ -284,7 +293,7 @@ def package_sprite_outputs(
         "mount_base_sheet": mount_base_sheet_path.name if mount_base_sheet_path else None,
         "mount_foreground_sheet": mount_foreground_sheet_path.name if mount_foreground_sheet_path else None,
         "rider_layer_sheets": {name: path.name for name, path in rider_layer_sheet_paths.items()},
-        "normal_map_space": (f"Marigold screen-space normals; {normal_map_convention} convention" if normal_sheet_path else None),
+        "normal_map_space": normal_space_description,
         "soundtrack": Path(audio_path).name if audio_path is not None else None,
         "mp4_has_audio": bool(audio_path is not None),
     })

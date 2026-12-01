@@ -1,5 +1,18 @@
 # Dark rooms, torch lighting and selective 2D normal maps
 
+# Sprite animation normal maps
+
+Animation Studio can generate a matching normal frame for every exported color frame and packs those frames into the same cell layout as the color sprite sheet. The output page places an animated GIF player beside the exact color sheet; the normal sheet and its individual frames remain in the export archive. The GTK desktop shows the same playable animation and sheet together, including Motion Capture exports.
+
+The normal pipeline uses a learned Marigold screen-space estimate for broad shape when available, then refines it with perceptual LAB lightness, edge-aware material gradients and an alpha-distance silhouette bevel. If the learned model cannot run, the generator records that it used CPU height-gradient approximation instead of claiming a learned result. The output preserves source dimensions and alpha. Transparent pixels use neutral +Z `(128, 128, 255)`.
+
+- **Pixel art:** automatic grid detection chooses nearest-neighbor alignment; the force option is available when detection is uncertain. Tiny flat placeholders are not classified as pixel art solely because they are small.
+- **Seamless textures:** periodic padding and wrapped derivatives make left/right and top/bottom gradients wrap. Use this for repeating surfaces, not for character sprites with visible outer silhouettes.
+- **Channel convention:** OpenGL is the default (red +X/right, green +Y/up, blue +Z/toward viewer). Flip green for DirectX/Unreal.
+- **Temporal consistency:** optical-flow reprojection reduces normal flicker while the color frames move. Keep smoothing modest; real surface changes should remain visible.
+
+The reference feature checklist is aligned with production expectations for 2D sprite normal tools: frame-to-frame alignment, same dimensions/transparency, pixel-art grid awareness and seamless tile behavior. This is a deterministic hybrid estimate, not a physically exact normal pass from a 3D model, and it does not claim to reproduce Ludo.ai's proprietary model output. Inspect the map under moving 2D lights in the target engine.
+
 Level Forge can export ordinary bright rooms and unlit tunnels in the same world. The lighting setup is deliberately selective: only areas you identify receive detailed normal-map data. Other pixels are encoded as a neutral +Z normal and remain visually flat under directional 2D light.
 
 ## What gets generated

@@ -1,3 +1,4 @@
+--only-binary=numpy,opencv-contrib-python
 # Colab normally provides CUDA-enabled PyTorch. Do not replace torch here.
 diffusers>=0.35.0,<0.44
 transformers>=4.44.0,<5.0
@@ -5,10 +6,15 @@ accelerate>=0.34.0
 safetensors>=0.4.3
 sentencepiece>=0.2.0
 huggingface_hub>=0.26.0
-numpy>=1.26,<2.0
+numpy>=1.26; python_version < "3.14"
+numpy>=2.5.5; python_version >= "3.14"
 Pillow>=10.0
 imageio>=2.34
 imageio-ffmpeg>=0.5
-opencv-python-headless>=4.10
+opencv-contrib-python>=4.10; python_version < "3.14"
+opencv-contrib-python>=5.1.0.95; python_version >= "3.14"
 gradio>=5.0,<6.0
 soundfile>=0.12.1
+-r requirements-mocap.txt
+
+# MediaPipe and Soñar2D share the same OpenCV contrib wheel; do not add another cv2 wheel variant.

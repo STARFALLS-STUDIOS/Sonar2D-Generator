@@ -1,0 +1,168 @@
+{
+  "version": 1,
+  "profile": "Humanoid",
+  "canvas": "All PNGs use the same full-canvas dimensions and original registration.",
+  "parts": [
+    {
+      "name": "torso",
+      "file": "torso.png",
+      "bone": [
+        "pelvis",
+        "chest"
+      ],
+      "pivot_node": "pelvis",
+      "z_order": 30,
+      "required": true
+    },
+    {
+      "name": "head",
+      "file": "head.png",
+      "bone": [
+        "neck",
+        "head"
+      ],
+      "pivot_node": "neck",
+      "z_order": 60,
+      "required": true
+    },
+    {
+      "name": "upper_arm_left",
+      "file": "upper_arm_left.png",
+      "bone": [
+        "left_shoulder",
+        "left_elbow"
+      ],
+      "pivot_node": "left_shoulder",
+      "z_order": 18,
+      "required": true
+    },
+    {
+      "name": "forearm_left",
+      "file": "forearm_left.png",
+      "bone": [
+        "left_elbow",
+        "left_wrist"
+      ],
+      "pivot_node": "left_elbow",
+      "z_order": 16,
+      "required": true
+    },
+    {
+      "name": "hand_left",
+      "file": "hand_left.png",
+      "bone": [
+        "left_elbow",
+        "left_wrist"
+      ],
+      "pivot_node": "left_wrist",
+      "z_order": 22,
+      "required": true
+    },
+    {
+      "name": "upper_arm_right",
+      "file": "upper_arm_right.png",
+      "bone": [
+        "right_shoulder",
+        "right_elbow"
+      ],
+      "pivot_node": "right_shoulder",
+      "z_order": 42,
+      "required": true
+    },
+    {
+      "name": "forearm_right",
+      "file": "forearm_right.png",
+      "bone": [
+        "right_elbow",
+        "right_wrist"
+      ],
+      "pivot_node": "right_elbow",
+      "z_order": 44,
+      "required": true
+    },
+    {
+      "name": "hand_right",
+      "file": "hand_right.png",
+      "bone": [
+        "right_elbow",
+        "right_wrist"
+      ],
+      "pivot_node": "right_wrist",
+      "z_order": 48,
+      "required": true
+    },
+    {
+      "name": "thigh_left",
+      "file": "thigh_left.png",
+      "bone": [
+        "left_hip",
+        "left_knee"
+      ],
+      "pivot_node": "left_hip",
+      "z_order": 12,
+      "required": true
+    },
+    {
+      "name": "shin_left",
+      "file": "shin_left.png",
+      "bone": [
+        "left_knee",
+        "left_ankle"
+      ],
+      "pivot_node": "left_knee",
+      "z_order": 10,
+      "required": true
+    },
+    {
+      "name": "foot_left",
+      "file": "foot_left.png",
+      "bone": [
+        "left_ankle",
+        "left_toe"
+      ],
+      "pivot_node": "left_ankle",
+      "z_order": 14,
+      "required": true
+    },
+    {
+      "name": "thigh_right",
+      "file": "thigh_right.png",
+      "bone": [
+        "right_hip",
+        "right_knee"
+      ],
+      "pivot_node": "right_hip",
+      "z_order": 36,
+      "required": true
+    },
+    {
+      "name": "shin_right",
+      "file": "shin_right.png",
+      "bone": [
+        "right_knee",
+        "right_ankle"
+      ],
+      "pivot_node": "right_knee",
+      "z_order": 34,
+      "required": true
+    },
+    {
+      "name": "foot_right",
+      "file": "foot_right.png",
+      "bone": [
+        "right_ankle",
+        "right_toe"
+      ],
+      "pivot_node": "right_ankle",
+      "z_order": 38,
+      "required": true
+    }
+  ],
+  "notes": [
+    "Export each body part as a transparent PNG on the same canvas size.",
+    "Keep the original pixel position; do not crop individual layers.",
+    "Separate every joint that must bend (upper/lower arms, thighs/shins, etc.).",
+    "Extend artwork a few pixels underneath neighboring parts to prevent joint gaps.",
+    "Add custom layers by appending another part with a valid two-node bone mapping."
+  ]
+}

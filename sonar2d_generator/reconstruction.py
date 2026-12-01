@@ -14,6 +14,8 @@ import cv2
 import numpy as np
 from PIL import Image, ImageFilter
 
+from .runtime import get_compute_device, get_model_cache_kwargs, get_torch_dtype
+
 MODEL_ID = os.environ.get("SONAR2D_GENERATOR_INPAINT_MODEL_ID", "stable-diffusion-v1-5/stable-diffusion-inpainting")
 _PIPELINE = None
 
@@ -90,18 +92,19 @@ def _load_pipeline():
         from diffusers import StableDiffusionInpaintPipeline
     except Exception as exc:  # pragma: no cover - depends on external model runtime
         raise RuntimeError(
-            "AI part reconstruction needs the Colab dependencies. Run the notebook install cell, "
-            "then restart the runtime if prompted."
+            "AI part reconstruction needs Diffusers and PyTorch. Install the local AI extras or run the Colab dependency-install cell, then restart the application/runtime."
         ) from exc
 
-    if not torch.cuda.is_available():
-        raise RuntimeError("AI hidden-part reconstruction requires a CUDA GPU. Select a Colab T4 GPU.")
-
+    device = get_compute_device(torch)
     pipe = StableDiffusionInpaintPipeline.from_pretrained(
         MODEL_ID,
-        torch_dtype=torch.float16,
+        torch_dtype=get_torch_dtype(torch, device),
+        **get_model_cache_kwargs(),
     )
-    pipe.enable_model_cpu_offload()
+    if device == "cuda":
+        pipe.enable_model_cpu_offload()
+    else:
+        pipe.to(device)
     # CPU offload is the primary T4 memory saver. VAE slicing further reduces peaks.
     if hasattr(pipe, "enable_vae_slicing"):
         pipe.enable_vae_slicing()
@@ -196,7 +199,7 @@ def reconstruct_hidden_parts(
     pipe = pipeline if pipeline is not None else _load_pipeline()
     try:
         import torch
-        generator = torch.Generator(device="cuda" if torch.cuda.is_available() else "cpu").manual_seed(int(seed))
+        generator = torch.Generator(device=get_compute_device(torch)).manual_seed(int(seed))
     except Exception:
         generator = None
     result = pipe(

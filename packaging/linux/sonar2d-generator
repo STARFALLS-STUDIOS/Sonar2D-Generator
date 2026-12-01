@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+APP_ROOT="/opt/sonar2d-generator"
+export SONAR2D_APP_ROOT="${APP_ROOT}"
+SETUP="/usr/lib/sonar2d-generator/setup_runtime.py"
+DATA_HOME="${XDG_DATA_HOME:-${HOME}/.local/share}"
+RUNTIME_HOME="${DATA_HOME}/sonar2d-generator"
+VENV_PY="${RUNTIME_HOME}/venv/bin/python"
+EXPECTED_VERSION="$(cat /usr/share/sonar2d-generator/version 2>/dev/null || echo unknown)"
+INSTALLED_VERSION="$(cat "${RUNTIME_HOME}/setup-version.txt" 2>/dev/null || true)"
+
+if [[ ! -x "${VENV_PY}" || "${INSTALLED_VERSION}" != "${EXPECTED_VERSION}" ]]; then
+  if command -v x-terminal-emulator >/dev/null 2>&1; then
+    x-terminal-emulator -e /usr/bin/python3 "${SETUP}"
+  else
+    echo "A terminal emulator was not found. Run this setup command in a terminal:" >&2
+    echo "  /usr/bin/python3 ${SETUP}" >&2
+    exit 1
+  fi
+fi
+
+INSTALLED_VERSION="$(cat "${RUNTIME_HOME}/setup-version.txt" 2>/dev/null || true)"
+if [[ ! -x "${VENV_PY}" || "${INSTALLED_VERSION}" != "${EXPECTED_VERSION}" ]]; then
+  echo "The Soñar2D Python runtime did not finish setup for version ${EXPECTED_VERSION}. Run sonar2d-generator-setup." >&2
+  exit 1
+fi
+exec "${VENV_PY}" "${APP_ROOT}/launch_gtk.py" "$@"

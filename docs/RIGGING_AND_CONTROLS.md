@@ -19,7 +19,9 @@ Built-in starter rigs are in `examples/rigs/`:
 - `plant_grass.json`
 - `hinged_prop.json`
 
-These are normalized side-view templates, not automatic measurements of your uploaded image. Adjust each joint's `x` and `y` to fit the sprite before generating. Coordinates are normalized: `(0,0)` is the top-left and `(1,1)` is the bottom-right.
+These are normalized side-view templates, not automatic measurements of your uploaded image. Auto-rig and the visual editor store joint positions in normalized source-image coordinates. During export, Soñar2D now applies the same contain-fit scale and letterbox offsets to both the image and the rig; the exported `rig.json` records the output-canvas coordinate space and transform. Coordinates are normalized: `(0,0)` is the top-left and `(1,1)` is the bottom-right.
+
+Humanoid procedural idle presets pin ankles and toes to their source ground anchors while a two-bone solver compensates at the knees. Walk/run in-place cycles use alternating stance windows. Explicit custom keyframes remain authoritative and bypass automatic contact constraints.
 
 ## Rig JSON format
 
@@ -125,3 +127,21 @@ Set the grip point to the exact place where the palm should hold the object. For
 ## Mounted rider pose presets (v0.7)
 
 Humanoid riders can use `Mounted idle / seat`, `Mounted riding / bounce`, `Mounted gallop / brace`, `Mounted melee attack`, `Mounted ranged attack`, and `Mounted steer / turn`. These pose tracks are designed to align with mount seat anchors in the multi-rider compositor. See `WEAPON_HAND_OCCLUSION_AND_MOUNTS.md`.
+
+
+## Native visual rig editor and auto-rigging
+
+The native GTK Animation Studio and Motion Capture pages now default to an image-backed visual rig editor. The editor draws the rig hierarchy over the selected source image. Drag a joint to move it; the selected joint also exposes normalized X and Y values in the 0–1 source-image coordinate space. Bone connections update as the joint moves.
+
+Use **Auto-rig from character image** to estimate a starter rig. Humanoid images use the optional MediaPipe Pose Landmarker image task when available. Landmark coordinates are mapped from the source image directly to `pelvis`, `spine`, `chest`, `neck`, `head`, shoulders, elbows, wrists, hips, knees, ankles, and toes. Confidence-filtered or missing points retain the image-fitted template position. Other anatomy profiles use their template fitted to the visible alpha/content bounds. This is an initial coordinate estimate, not guaranteed segmentation or mesh reconstruction; visually inspect the result and drag joints as needed.
+
+The JSON rig editor is intentionally hidden by default. Enable **Advanced: edit rig as JSON**, make changes, and select **Apply JSON to visual rig** to validate and display them. Mount composition follows the same usability pattern: rider seats are positioned in a visual canvas by default, while JSON remains under an advanced toggle.
+
+
+## Silhouette-aware fitting for stylized humanoid artwork
+
+The native rig editor fits its starter skeleton to the visible character artwork rather than simply centering the rig on the full image bounds. This is important for characters with asymmetric cloaks, tails, wings, feathers, or large accessories. For a clean alpha/flat-background sprite, Auto-rig prefers this silhouette fit before attempting MediaPipe, because painted helmets and costume shapes can confuse human-pose detectors. When MediaPipe Pose Landmarker is unavailable or cannot find reliable human landmarks, the fallback estimates a body axis from the head/torso region, arm anchors from horizontal silhouette bands, and separate left/right lower-limb anchors from the lower-body silhouette. The output is an initial pose for review, not a guaranteed semantic understanding of every costume layer.
+
+The canvas displays the source image and rig in one shared image-space transform. Dragging a joint and drawing that joint use the same contain/letterbox transform, including when a tall sprite is displayed inside a wide editor. Joint handles remain a consistent screen-space size across different image dimensions.
+
+For heavily layered costumes, long coats, or limbs hidden behind props, review the fitted joints and adjust them in the visual editor. A single flat image cannot reveal invisible anatomy or exact hidden joint positions.

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>com.starfallsstudios.Sonar2DGenerator</id>
+  <name>Soñar2D Generator</name>
+  <summary>2D sprite animation, phone-video motion capture, and game-world creation</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-only</project_license>
+  <developer id="com.starfallsstudios"><name>STARFALLS STUDIOS</name></developer>
+  <description>
+    <p>Native GTK desktop tools for 2D sprite animation, masked image reconstruction,
+    weapon and mount composition, normal maps, and reference-guided Godot level creation.</p>
+  </description>
+  <launchable type="desktop-id">com.starfallsstudios.Sonar2DGenerator.desktop</launchable>
+  <url type="homepage">https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator</url>
+  <url type="bugtracker">https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/issues</url>
+  <content_rating type="oars-1.1"/>
+</component>

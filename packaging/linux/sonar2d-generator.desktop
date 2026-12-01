@@ -1,0 +1,12 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Soñar2D Generator
+GenericName=2D Game Asset Generator
+Comment=Create 2D sprite animations, capture phone-video motion, and build Godot levels
+Exec=sonar2d-generator
+Icon=com.starfallsstudios.Sonar2DGenerator
+Terminal=false
+Categories=Graphics;Development;GameDevelopment;
+Keywords=2D;Sprites;Animation;Motion Capture;Phone Video;Godot;Game Development;AI;
+StartupNotify=true

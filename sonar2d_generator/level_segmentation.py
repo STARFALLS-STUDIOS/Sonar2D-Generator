@@ -8,6 +8,8 @@ import os
 import numpy as np
 from PIL import Image, ImageDraw
 
+from .runtime import get_cache_root, get_compute_device
+
 _PIPELINE = None
 
 
@@ -15,13 +17,13 @@ def _load_generator():
     global _PIPELINE
     if _PIPELINE is not None:
         return _PIPELINE
-    repo = Path(os.environ.get("SONAR2D_GENERATOR_SAM2_REPO", "/content/sam2"))
+    default_repo = get_cache_root() / "sam2" if os.environ.get("SONAR2D_LOCAL_MODE") == "1" else Path("/content/sam2")
+    repo = Path(os.environ.get("SONAR2D_GENERATOR_SAM2_REPO", str(default_repo)))
     checkpoint = Path(os.environ.get("SONAR2D_GENERATOR_SAM2_CHECKPOINT", str(repo / "checkpoints" / "sam2.1_hiera_tiny.pt")))
     config = os.environ.get("SONAR2D_GENERATOR_SAM2_CONFIG", "configs/sam2.1/sam2.1_hiera_t.yaml")
     if not checkpoint.is_file():
         raise RuntimeError(
-            "SAM 2.1 is optional and is not installed. Run the optional SAM2 setup cell in the Colab notebook, "
-            "or continue by painting the terrain mask manually."
+            "SAM 2.1 is optional and is not installed. Install SAM2 and place its repository/checkpoint under the configured model-cache root (sam2/), or continue by painting the terrain mask manually."
         )
     try:
         import torch
@@ -29,15 +31,14 @@ def _load_generator():
         from sam2.automatic_mask_generator import SAM2AutomaticMaskGenerator
     except Exception as exc:
         raise RuntimeError(
-            "Could not import SAM 2. Install the optional SAM2 dependency cell in Colab, then restart the runtime."
+            "Could not import SAM 2. Install the optional SAM2 package in this Python environment, then restart the application."
         ) from exc
-    if not torch.cuda.is_available():
-        raise RuntimeError("SAM 2 mask proposals require a CUDA GPU. Select a Colab T4 runtime or use the manual mask editor.")
+    device = get_compute_device(torch)
     previous_cwd = os.getcwd()
     try:
         # Upstream SAM2 examples resolve configs relative to the cloned repository root.
         os.chdir(repo)
-        model = build_sam2(config, str(checkpoint), device="cuda")
+        model = build_sam2(config, str(checkpoint), device=device)
     finally:
         os.chdir(previous_cwd)
     _PIPELINE = SAM2AutomaticMaskGenerator(
