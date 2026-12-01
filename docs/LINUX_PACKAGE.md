@@ -4,7 +4,7 @@ Soñar2D Generator is distributed for Linux as an installable Debian package (`.
 
 ## Install
 
-For the v0.24.1 Public Alpha, download [`sonar2d-generator_0.24.1_amd64.deb` from the versioned GitHub prerelease](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/download/v0.24.1/sonar2d-generator_0.24.1_amd64.deb), then install it with apt so dependencies are resolved:
+For the v0.24.2 Public Alpha, download [`sonar2d-generator_0.24.1_amd64.deb` from the versioned GitHub prerelease](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/download/v0.24.1/sonar2d-generator_0.24.1_amd64.deb), then install it with apt so dependencies are resolved:
 
 ```bash
 sudo apt install ./sonar2d-generator_0.24.1_amd64.deb

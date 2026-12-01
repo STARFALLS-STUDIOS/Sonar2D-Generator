@@ -1,11 +1,11 @@
 # Changelog
 
-## 0.24.1 — Public Alpha documentation and Linux release preparation
+## 0.24.2 — Public Alpha documentation and Linux release preparation
 
 - Added a dedicated README system-requirements section for the native Linux desktop, source/browser install, Python/GTK dependencies, practical RAM and storage planning, and optional accelerator backends.
 - Distinguished CPU-capable workflows from accelerator-required Wan video and AI Motion Capture, and documented the per-checkpoint model-cache budget without presenting VRAM estimates as hard guarantees.
 - Clarified NVIDIA CUDA, AMD ROCm, conditional Apple MPS, Intel OpenCL scope, first-run downloads, and the optional Godot editor requirement.
-- Aligned application, GTK, Python, Debian and source metadata to `0.24.1`; prepared version-specific Public Alpha download instructions and prerelease publishing.
+- Aligned application, GTK, Python, Debian and source metadata to `0.24.2`; prepared version-specific Public Alpha download instructions and prerelease publishing.
 
 ## 0.24.0 — animated result playback, higher-quality normal maps and connected Level Forge
 

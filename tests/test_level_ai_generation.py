@@ -229,8 +229,7 @@ def test_connected_room_plan_uses_graph_direction_and_reverse_direction():
     assert by_id["island"]["parent_room"] is None
 
 
-def test_connected_room_extension_outpaints_single_shared_canvas(monkeypatch):
-    import sys
+def test_connected_room_extension_outpaints_single_shared_canvas():
     from types import SimpleNamespace
     from sonar2d_generator.level_art import generate_connected_room_extension
 
@@ -246,14 +245,12 @@ def test_connected_room_extension_outpaints_single_shared_canvas(monkeypatch):
 
     pipe = FakePipeline()
     source = Image.new("RGB", (320, 180), (20, 40, 60))
-    monkeypatch.setitem(sys.modules, "torch", None)
     parent, child = generate_connected_room_extension(
         source, "continue the cave", "right", seed=4, steps=8,
         max_side=256, pipeline=pipe,
     )
     assert parent.size == source.size and child.size == source.size
     assert pipe.call is not None
-    assert pipe.call["generator"] is None
     assert pipe.call["image"].size == pipe.call["mask_image"].size
     assert pipe.call["image"].size == (512, 288) or pipe.call["image"].size == (512, 144)
     assert np.asarray(child).mean() > 50

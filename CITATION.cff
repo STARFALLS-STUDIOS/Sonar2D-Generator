@@ -3,7 +3,7 @@ message: "If Soñar2D Generator helps your work, please cite or link to this rep
 title: "Soñar2D Generator"
 type: software
 license: GPL-3.0-only
-version: 0.24.1
+version: 0.24.2
 abstract: >-
   Code is licensed under GPL-3.0-only. Original STARFALLS STUDIOS creative assets
   are separately licensed under CC BY-SA 4.0. Third-party materials retain

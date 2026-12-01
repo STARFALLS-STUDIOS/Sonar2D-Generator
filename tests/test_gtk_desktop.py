@@ -23,9 +23,9 @@ class FakeImage:
 
 
 def test_native_gtk_release_version_is_current():
-    assert APP_VERSION == "0.24.1"
-    assert 'version = "0.24.1"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
-    assert '__version__ = "0.24.1"' in (ROOT / "sonar2d_generator" / "__init__.py").read_text(encoding="utf-8")
+    assert APP_VERSION == "0.24.2"
+    assert 'version = "0.24.2"' in (ROOT / "pyproject.toml").read_text(encoding="utf-8")
+    assert '__version__ = "0.24.2"' in (ROOT / "sonar2d_generator" / "__init__.py").read_text(encoding="utf-8")
 
 
 def test_native_sprite_form_maps_to_existing_generation_pipeline():
@@ -411,3 +411,25 @@ def test_mocap_ai_specific_controls_are_dynamic_in_both_frontends():
     assert 'self.mocap_ai_options_box.set_visible(is_ai)' in gtk_source
     assert 'with gr.Group(visible=False) as mocap_ai_settings_group' in app_source
     assert 'mocap_output_engine.change(' in app_source
+
+def test_v0242_seed_fields_are_blank_and_random_when_omitted():
+    gtk = (ROOT / "sonar2d_generator" / "gtk_app.py").read_text(encoding="utf-8")
+    app = (ROOT / "app.py").read_text(encoding="utf-8")
+    assert "def _seed_entry(" in gtk
+    assert "return secrets.randbelow(2_147_483_648)" in gtk
+    assert "self.anim_ai_seed = self._seed_entry()" in gtk
+    assert "self.reconstruction_seed = self._seed_entry()" in gtk
+    assert "self.mocap_ai_seed = self._seed_entry()" in gtk
+    assert "self.level_seed = self._seed_entry()" in gtk
+    assert "def resolve_generation_seed(value, label: str = \"Seed\")" in app
+    assert "value=\"\", label=\"Seed (AI mode)\"" in app
+    assert "value=\"\", label=\"Reconstruction seed\"" in app
+    assert "value=\"\", label=\"Biome generation seed\"" in app
+    assert "value=\"\", label=\"AI seed\"" in app
+
+
+def test_v0242_overview_has_no_contextual_info_buttons():
+    source = (ROOT / "sonar2d_generator" / "gtk_app.py").read_text(encoding="utf-8")
+    overview = source[source.index("def _overview_page"):source.index("def _animation_page")] if "def _animation_page" in source else source[source.index("def _overview_page"):source.index("def _animation") if "def _animation" in source else source.index("def _level_page")]
+    assert "_info_button" not in overview
+

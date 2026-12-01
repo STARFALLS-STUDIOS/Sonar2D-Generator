@@ -9,6 +9,7 @@ from pathlib import Path
 import base64
 import json
 import os
+import secrets
 import uuid
 
 from sonar2d_generator.runtime import configure_model_cache
@@ -241,6 +242,20 @@ def gif_preview_html(gif_path: str | Path | None) -> str:
     )
 
 
+def resolve_generation_seed(value, label: str = "Seed") -> int:
+    """Resolve an optional user seed; blank means a fresh random seed for this run."""
+    text = "" if value is None else str(value).strip()
+    if not text:
+        return secrets.randbelow(2_147_483_648)
+    try:
+        seed = int(text)
+    except (TypeError, ValueError) as exc:
+        raise gr.Error(f"{label} must be blank or an integer between 0 and 2147483647.") from exc
+    if not 0 <= seed <= 2_147_483_647:
+        raise gr.Error(f"{label} must be between 0 and 2147483647.")
+    return seed
+
+
 def run_generation_with_preview(*args, **kwargs):
     """Generation callback that returns the playable GIF markup as a final UI output."""
     result = run_generation(*args, **kwargs)
@@ -265,7 +280,7 @@ def run_generation(
     height: int,
     fps: int,
     inference_steps: int,
-    seed: int,
+    seed: int | str | None,
     input_bg: str,
     make_sound: bool,
     sound_cues_text: str,
@@ -293,7 +308,7 @@ def run_generation(
     reconstruction_prompt: str = "",
     reconstruction_composite_mode: str = "Behind original (transparent sprite)",
     reconstruction_steps: int = 25,
-    reconstruction_seed: int = 4321,
+    reconstruction_seed: int | str | None = "",
     prop_image: Image.Image | None = None,
     prop_handling: str = "Right hand",
     prop_grip_x: float = 0.12,
@@ -325,6 +340,8 @@ def run_generation(
     guidance_scale: float = 5.0,
     progress=gr.Progress(),
 ):
+    seed = resolve_generation_seed(seed, "Seed")
+    reconstruction_seed = resolve_generation_seed(reconstruction_seed, "Reconstruction seed")
     manual_part_bundle = None
     if animation_mode == "Layered skeletal animation":
         try:
@@ -875,7 +892,7 @@ def run_generation(
 
         progress(0.90, desc="Packing color, normals, pose guides and audio")
         metadata = {
-            "application": "Soñar2D Generator", "application_version": "0.24.1",
+            "application": "Soñar2D Generator", "application_version": "0.24.2",
             "generated_utc": datetime.now(timezone.utc).isoformat(),
             "animation_mode": animation_mode, "subject_type": subject_type, "action": action,
             "camera_view": camera_view,
@@ -1022,7 +1039,7 @@ def run_level_forge(
     art_strategy: str,
     art_strength: float,
     art_steps: int,
-    art_seed: int,
+    art_seed: int | str | None,
     auto_semantic_platforms: bool,
     semantic_confidence: float,
     build_autotiles: bool,
@@ -1041,6 +1058,7 @@ def run_level_forge(
     enable_light_shadows: bool,
 ):
     """Create an AI-assisted 1–64-room Godot 3.x/4.x project."""
+    art_seed = resolve_generation_seed(art_seed, "Biome generation seed")
     if primary_reference is None:
         raise gr.Error("Upload at least one biome or room reference image.")
     refs = [primary_reference.convert("RGBA")]
@@ -1237,12 +1255,13 @@ def run_motion_capture_sprite_export(
     loop_blend_frames: int = 4,
     ai_prompt: str = "Follow the motion guide and preserve the reference character's design.",
     inference_steps: int = 30,
-    seed: int = 2026,
+    seed: int | str | None = "",
     ai_negative_prompt: str = "extra limbs, missing limbs, duplicate joints, identity drift, outfit changes, flicker, warped anatomy, camera movement, additional characters, text, watermark",
     ai_guidance_scale: float = 5.0,
     progress=gr.Progress(),
 ):
     """Retarget uploaded-video keyframes to an uploaded character PNG."""
+    seed = resolve_generation_seed(seed, "AI seed")
     if not character_image_path:
         raise gr.Error("Upload the character PNG that should receive the captured motion.")
     image_path = character_image_path.get("path") if isinstance(character_image_path, dict) else character_image_path
@@ -1309,7 +1328,7 @@ def validate_part_uploads_ui(files, profile: str, manifest_text: str):
 
 
 def build_ui() -> gr.Blocks:
-    blocks_kwargs = {"title": "Soñar2D Generator v0.24.1"}
+    blocks_kwargs = {"title": "Soñar2D Generator v0.24.2"}
     if LOCAL_MODE:
         from local_dashboard import LOCAL_CSS
         # Gradio 5 accepts CSS on Blocks; Gradio 6 moved it to launch().
@@ -1323,19 +1342,27 @@ def build_ui() -> gr.Blocks:
         if LOCAL_MODE:
             from local_dashboard import build_local_dashboard_panel
             build_local_dashboard_panel()
+        gr.HTML(
+            """<div id="s2d-local-shell"><div id="s2d-local-header">
+              <div id="s2d-local-icon">S</div>
+              <div><div id="s2d-local-title">Soñar2D Generator</div>
+              <div id="s2d-local-subtitle">STARFALLS STUDIOS · 2D asset generation workspace</div></div>
+              <div id="s2d-local-pill">PUBLIC ALPHA</div>
+            </div><div id="s2d-local-links" style="margin-top:12px">
+              <a href="#animation-studio">Animation Studio</a>
+              <a href="#motion-capture">Motion Capture</a>
+              <a href="#level-forge">Level Forge</a>
+            </div></div>"""
+        )
         gr.Markdown(
-            "# Soñar2D Generator v0.24.1\n"
-            "### Choose AI keyframe animation or artist-supplied transparent-part animation",
+            "# Animation Studio\n"
+            "### Choose an animation engine, configure motion, and export game-ready assets.",
             elem_id="animation-studio",
         )
         gr.Markdown(
-            "> **Animation engines:** AI mode accepts a start sprite and optional middle/final keyframes. It uses a free local Wan open-weight model; the first run downloads model weights and requires a supported accelerator (CUDA, compatible ROCm, or MPS where supported by the installed runtime). AI inference never silently falls back to CPU. No paid API or generation quota is used. "
-            "Layered mode accepts one transparent PNG per moving body part and animates those layers directly; it does not attempt to guess missing parts. "
-            "Pose-guided mode remains available as the one-image automatic layer-extraction workflow. Foliage and mount modes remain specialized tools. "
-            "Weapon handling supports painted foreground hand cutouts; mount mode supports one mount and up to four separately uploaded riders.\n\n"
-            "> **Licensing:** software code is GPLv3; original non-code creative assets are CC BY-SA 4.0. "
-            "Downloaded checkpoints are third-party materials with separate upstream terms. Review each model card "
-            "and usage restrictions before downloading or using a checkpoint."
+            "AI image-to-video uses a local Wan model and optional middle/final keyframes. Layered animation uses supplied transparent body-part PNGs. Pose-guided, foliage, mount, Motion Capture, and Level Forge workflows remain available as specialized tools. AI inference requires a supported accelerator and never silently falls back to CPU. No paid API or generation quota is used.\n\n"
+            "**Licensing:** software code is GPLv3; original non-code creative assets are CC BY-SA 4.0. Downloaded checkpoints retain their separate upstream terms."
+            , elem_classes=["s2d-card"]
         )
         with gr.Row():
             with gr.Column(scale=1):
@@ -1357,10 +1384,12 @@ def build_ui() -> gr.Blocks:
                         label="Body-part PNGs or one ZIP containing the PNGs", file_count="multiple",
                         file_types=[".png", ".zip"], type="filepath",
                     )
-                    part_manifest = gr.Code(
-                        label="Part manifest — edit file names, bone mapping, pivots and draw order",
-                        language="json", lines=18, value=default_part_manifest("Humanoid"),
-                    )
+                    with gr.Accordion("Advanced · custom part-to-bone mapping", open=False):
+                        part_manifest = gr.Code(
+                            label="Part manifest — filenames, bones, pivots and draw order",
+                            language="json", lines=18, value=default_part_manifest("Humanoid"),
+                        )
+                        gr.Markdown("Standard anatomy templates supply the default mapping. Edit this JSON only when the supplied body-part names, bones, pivots, or draw order need customization.")
                     with gr.Row():
                         validate_parts_button = gr.Button("Validate uploads and preview assembly")
                         part_status = gr.Textbox(label="Part validation", interactive=False, lines=2)
@@ -1376,7 +1405,7 @@ def build_ui() -> gr.Blocks:
                         placeholder="A six-legged insect scuttles sideways... / grass blades bend in gusts...",
                         lines=3,
                     )
-                loop_mode = gr.Dropdown(["Loop", "One-shot"], value="Loop", label="Timing")
+                loop_mode = gr.Dropdown(["Loop", "One-shot"], value="Loop", label="Timing", info="Loop repeats the exported sequence; One-shot preserves a single playback pass.")
                 with gr.Group() as ai_controls_group:
                     with gr.Row():
                         camera_view = gr.Dropdown(list(CAMERA_VIEWS), value="Keep input view", label="Camera view (AI mode)")
@@ -1390,16 +1419,16 @@ def build_ui() -> gr.Blocks:
                     width = gr.Dropdown([384, 448, 512, 576], value=512, label="Frame width")
                     height = gr.Dropdown([512, 576, 640, 704, 768], value=768, label="Frame height")
                 with gr.Row():
-                    frame_count = gr.Slider(4, 32, value=16, step=1, label="Frames")
+                    frame_count = gr.Slider(4, 32, value=16, step=1, label="Frames", info="Number of animation frames exported to the sprite sheet.")
                     columns = gr.Slider(2, 8, value=4, step=1, label="Sprite-sheet columns")
                 with gr.Row():
-                    fps = gr.Slider(4, 24, value=8, step=1, label="FPS")
-                    seed = gr.Number(value=1234, precision=0, label="Seed (AI mode)")
+                    fps = gr.Slider(4, 24, value=8, step=1, label="FPS", info="Playback speed of the exported animation.")
+                    seed = gr.Textbox(value="", label="Seed (AI mode)", placeholder="Blank = random; enter an integer for a reproducible run")
                 gr.Markdown("### Automatic resource handling")
                 gr.Markdown("Normal maps are generated frame-by-frame at the source pixel dimensions and alpha, then refined with perceptual material gradients, silhouette bevels and temporal alignment. Pixel-art grids are auto-detected; you can force the pixel profile. Seamless texture mode uses wrapped edge derivatives. The CPU path remains available for normal maps when a learned model cannot run.")
                 gr.Markdown("### Normal maps")
                 create_normals = gr.Checkbox(value=True, label="Generate per-frame normal maps")
-                normal_steps = gr.Slider(10, 50, value=10, step=5, label="Marigold steps")
+                normal_steps = gr.Slider(10, 50, value=10, step=5, label="Marigold steps", info="AI normal-map refinement passes. Used only when the Marigold normal generator is selected.")
                 flip_green = gr.Checkbox(value=False, label="Flip green channel (DirectX convention)")
                 pixel_art_normals = gr.Checkbox(value=False, label="Force pixel-art profile (automatic pixel-art detection is also enabled)")
                 seamless_normal_maps = gr.Checkbox(value=False, label="Seamless texture mode (wrap normal gradients at all four edges)")
@@ -1437,8 +1466,8 @@ def build_ui() -> gr.Blocks:
                     ["Behind original (transparent sprite)", "Replace masked region"],
                     value="Behind original (transparent sprite)", label="How to composite the generated part",
                 )
-                reconstruction_steps = gr.Slider(10, 40, value=25, step=5, label="Inpainting steps (T4 preset)")
-                reconstruction_seed = gr.Number(value=4321, precision=0, label="Reconstruction seed")
+                reconstruction_steps = gr.Slider(10, 40, value=25, step=5, label="Inpainting steps (T4 preset)", info="Diffusion refinement passes used to reconstruct the masked region.")
+                reconstruction_seed = gr.Textbox(value="", label="Reconstruction seed", placeholder="Blank = random; enter an integer for a reproducible run")
             gr.Markdown(
                 "**Mask tips:** mark the entire intended silhouette of the missing limb/appendage, including the empty space it should occupy. "
                 "For a limb hidden behind the torso, let the mask extend behind the torso edge; choose Behind original and use a transparent PNG. "
@@ -1677,7 +1706,7 @@ def build_ui() -> gr.Blocks:
                     )
                     level_art_strength = gr.Slider(0.25, 0.9, value=0.86, step=0.01, label="Reference influence · lower values preserve more layout")
                     level_art_steps = gr.Slider(8, 40, value=20, step=1, label="Environment art steps (T4 preset)")
-                    level_art_seed = gr.Number(value=2026, precision=0, label="Biome generation seed")
+                    level_art_seed = gr.Textbox(value="", label="Biome generation seed", placeholder="Blank = random; enter an integer for a reproducible world")
                 gr.Markdown(
                     "Connected AI room extension starts from your reference as a biome/style anchor, then grows neighboring rooms from the actual previous room using a masked inpainting canvas. "
                     "It creates new connected spaces instead of repeating the reference; inspect each passage and collision opening before shipping. "
@@ -1812,9 +1841,9 @@ def build_ui() -> gr.Blocks:
                     lines=2,
                 )
                 with gr.Row():
-                    mocap_ai_steps = gr.Slider(10, 50, value=30, step=5, label="Wan Control inference steps")
-                    mocap_ai_guidance = gr.Slider(1, 10, value=5.0, step=0.5, label="Wan Control guidance")
-                    mocap_ai_seed = gr.Number(value=2026, precision=0, label="AI seed")
+                    mocap_ai_steps = gr.Slider(10, 50, value=30, step=5, label="Wan Control inference steps", info="Motion-conditioned model refinement passes. This controls generation work, not the number of sprite frames.")
+                    mocap_ai_guidance = gr.Slider(1, 10, value=5.0, step=0.5, label="Wan Control guidance", info="How strongly the model follows the motion-control signal versus its learned prior.")
+                    mocap_ai_seed = gr.Textbox(value="", label="AI seed", placeholder="Blank = random; enter an integer for a reproducible run")
             mocap_output_engine.change(
                 fn=lambda value: gr.update(visible=value == "AI pose-guided (Wan Control)"),
                 inputs=[mocap_output_engine], outputs=[mocap_ai_settings_group],
@@ -1842,7 +1871,7 @@ def build_ui() -> gr.Blocks:
             )
 
         with gr.Accordion("AI video model settings", open=False, visible=True) as ai_video_settings_group:
-            steps = gr.Slider(20, 50, value=30, step=5, label="Wan2.1-Fun inference steps")
+            steps = gr.Slider(20, 50, value=30, step=5, label="Wan2.1-Fun inference steps", info="Model refinement passes. Higher values can improve detail but increase generation time; this is not the output frame count.")
 
         mode.change(
             fn=_animation_mode_visibility,

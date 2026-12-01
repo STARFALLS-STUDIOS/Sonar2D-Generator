@@ -1,5 +1,5 @@
 Package: sonar2d-generator
-Version: 0.24.1-1
+Version: 0.24.2-1
 Section: graphics
 Priority: optional
 Architecture: amd64

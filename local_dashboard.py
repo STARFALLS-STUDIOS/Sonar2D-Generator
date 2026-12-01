@@ -91,24 +91,29 @@ def clear_dashboard_cache(confirmed: bool) -> tuple[str, str]:
 
 
 LOCAL_CSS = """
-:root { --s2d-bg: #f6f5f4; --s2d-surface: #ffffff; --s2d-border: #deddda; --s2d-text: #241f31; --s2d-accent: #3584e4; }
-body, .gradio-container { background: var(--s2d-bg) !important; }
-.gradio-container { max-width: 1500px !important; }
-#s2d-local-shell { border: 1px solid var(--s2d-border); border-radius: 18px; background: var(--s2d-surface); padding: 18px 22px; box-shadow: 0 2px 12px rgba(0,0,0,.045); }
-#s2d-local-header { display:flex; align-items:center; gap:14px; }
-#s2d-local-icon { width:48px; height:48px; border-radius:14px; display:grid; place-items:center; color:white; background:linear-gradient(145deg,#3584e4,#1c71d8); font-size:26px; font-weight:700; }
-#s2d-local-title { font-size:22px; font-weight:700; color:var(--s2d-text); margin:0; }
-#s2d-local-subtitle { color:#77767b; margin-top:2px; font-size:13px; }
-#s2d-local-pill { margin-left:auto; border:1px solid #8ff0a4; background:#e4fbe8; color:#176b2c; border-radius:999px; padding:6px 12px; font-size:12px; font-weight:650; }
-.s2d-card { border:1px solid var(--s2d-border); border-radius:14px; padding:14px 16px; background:var(--s2d-surface); }
-.s2d-card h3 { margin-top:0 !important; }
-#s2d-local-links a { color:var(--s2d-accent); text-decoration:none; margin-right:18px; font-size:13px; font-weight:600; }
+:root { --s2d-bg:#242424; --s2d-surface:#303030; --s2d-surface-2:#383838; --s2d-border:#4a4a4a; --s2d-text:#f6f5f4; --s2d-muted:#c4c1c0; --s2d-accent:#e05a20; --s2d-accent-2:#f06a2b; }
+body, .gradio-container { background:var(--s2d-bg) !important; color:var(--s2d-text) !important; }
+.gradio-container { max-width:1600px !important; padding:0 22px 40px !important; }
+#s2d-local-shell { border:1px solid var(--s2d-border); border-radius:14px; background:#303030; padding:14px 18px; margin:0 0 18px; box-shadow:0 2px 14px rgba(0,0,0,.22); }
+#s2d-local-header { display:flex; align-items:center; gap:12px; }
+#s2d-local-icon { width:42px; height:42px; border-radius:10px; display:grid; place-items:center; color:#fff; background:linear-gradient(145deg,#e05a20,#b94017); font-size:22px; font-weight:700; }
+#s2d-local-title { font-size:20px; font-weight:700; color:var(--s2d-text); margin:0; }
+#s2d-local-subtitle { color:var(--s2d-muted); margin-top:2px; font-size:12px; }
+#s2d-local-pill { margin-left:auto; border:1px solid #6c432f; background:#40271e; color:#ffb08d; border-radius:999px; padding:5px 10px; font-size:11px; font-weight:650; }
+#s2d-local-links a { color:#ff9a70; text-decoration:none; margin-right:16px; font-size:12px; font-weight:650; }
 #s2d-local-links a:hover { text-decoration:underline; }
-button.primary { background:#3584e4 !important; }
-@media (prefers-color-scheme: dark) {
- :root { --s2d-bg:#242424; --s2d-surface:#303030; --s2d-border:#4a4a4a; --s2d-text:#f6f5f4; }
- #s2d-local-subtitle { color:#c0bfbc; }
- #s2d-local-pill { background:#173d23; color:#8ff0a4; border-color:#28623a; }
+.s2d-card { border:1px solid var(--s2d-border) !important; border-radius:12px !important; padding:14px 16px !important; background:var(--s2d-surface) !important; box-shadow:none !important; }
+#animation-studio, #level-forge, #motion-capture { border:1px solid var(--s2d-border) !important; border-radius:12px !important; background:var(--s2d-surface) !important; padding:12px 16px !important; margin-top:14px !important; }
+.gradio-container .block, .gradio-container .form { border-color:var(--s2d-border) !important; }
+.gradio-container label span, .gradio-container .wrap label { color:var(--s2d-text) !important; }
+.gradio-container .info { color:#ff9a70 !important; }
+.gradio-container textarea, .gradio-container input, .gradio-container select { background:#272727 !important; color:var(--s2d-text) !important; border-color:#505050 !important; }
+.gradio-container .prose h1, .gradio-container .prose h2, .gradio-container .prose h3 { color:var(--s2d-text) !important; }
+button.primary { background:var(--s2d-accent) !important; border-color:var(--s2d-accent) !important; }
+button.primary:hover { background:var(--s2d-accent-2) !important; }
+@media (max-width: 900px) {
+  .gradio-container { padding:0 10px 28px !important; }
+  #s2d-local-shell { padding:12px; }
 }
 """
 

@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import json
 import os
+import secrets
 import shutil
 import threading
 import traceback
@@ -36,7 +37,7 @@ from .runtime import (
 
 APP_ID = "com.starfallsstudios.Sonar2DGenerator"
 APP_NAME = "Soñar2D Generator"
-APP_VERSION = "0.24.1"
+APP_VERSION = "0.24.2"
 
 MOUNT_RIDER_ACTIONS = [
     "Mounted idle / seat", "Mounted riding / bounce", "Mounted gallop / brace",
@@ -652,11 +653,73 @@ def main() -> int:
                 frame.append(heading)
             return frame
 
+        FIELD_HELP = {
+            "Wan inference steps": "Model refinement passes. Higher values can improve detail but increase processing time; this is not the number of output frames.",
+            "Generation seed": "Blank generates a fresh random seed for this run. Enter an integer to reproduce a run later.",
+            "Animation engine": "Select the workflow that matches the available source artwork: AI keyframe video, supplied body-part layers, automatic rigging, foliage, or mounted riders.",
+            "Animation preset": "A named motion preset supplies a deterministic pose/motion recipe. Custom exposes a free-form motion description.",
+            "Timing": "Loop repeats the animation. One-shot exports a single playback pass.",
+            "Frames": "Number of animation frames exported to the sprite sheet.",
+            "Sheet columns": "Number of columns used when packing the exported frames into the sprite sheet.",
+            "FPS": "Playback speed of the exported animation in frames per second.",
+            "Material detail strength": "Controls the strength of fine material-derived relief in generated normal maps.",
+            "Silhouette bevel strength": "Controls the relief added around the character silhouette boundary.",
+            "Reconstruction prompt": "Describe the missing visual content, including anatomy, materials, colors, and style.",
+            "Inference steps": "Diffusion refinement passes used by hidden-part reconstruction.",
+            "Seed": "Blank generates a fresh random reconstruction seed. Enter an integer for reproducible reconstruction.",
+            "Attachment style": "Determines which character hand or hands receive the prop and how grip points are interpreted.",
+            "Primary grip X": "Normalized horizontal position of the primary prop grip point.",
+            "Primary grip Y": "Normalized vertical position of the primary prop grip point.",
+            "Secondary grip X": "Normalized horizontal position of the secondary grip point for two-handed props.",
+            "Secondary grip Y": "Normalized vertical position of the secondary grip point for two-handed props.",
+            "Scale": "Multiplier applied to the prop before it is attached to the animated hand.",
+            "Angle offset": "Additional rotation applied to the prop around its grip point.",
+            "Opacity": "Transparency applied to the attached prop.",
+            "Pose model": "Pose-estimation model size. Larger models can improve landmark quality but require more processing.",
+            "Sampling FPS": "Rate at which source video frames are sampled for pose tracking.",
+            "Maximum sampled frames": "Upper limit on frames analyzed from the uploaded video.",
+            "Minimum landmark confidence": "Landmarks below this confidence are treated as unreliable.",
+            "Temporal smoothing": "Reduces frame-to-frame pose jitter while preserving intentional movement.",
+            "Short-gap interpolation (frames)": "Fills short missing landmark runs instead of dropping those frames.",
+            "Second-view sync offset (ms)": "Time offset applied to the optional second camera angle before fusion.",
+            "Sprite export frames": "Number of keyframes generated when retargeting captured motion to the sprite.",
+            "Sprite export FPS": "Playback speed of the exported retargeted animation.",
+            "Root travel amount": "Amount of tracked body translation retained in the sprite animation.",
+            "Motion timing": "Loop or one-shot timing for the retargeted motion.",
+            "Loop correction window": "Number of frames blended around the loop seam.",
+            "Sprite animation engine": "Choose deterministic rig retargeting or AI pose-guided generation.",
+            "Wan Control steps": "Motion-conditioned model refinement passes; this is not the sprite frame count.",
+            "Wan Control guidance": "How strongly the AI follows the motion-control signal.",
+            "AI seed": "Blank generates a fresh random seed. Enter an integer for reproducible AI retargeting.",
+            "Room count (max 64)": "Number of connected rooms to generate in the Godot project.",
+            "Godot export target": "Select the Godot project format and engine version targeted by the generated project.",
+            "Biome seed": "Blank generates a fresh random world seed. Enter an integer for reproducible room artwork and layout variation.",
+            "Inference device": "Select the compute backend used for local model inference and image processing.",
+            "Model cache root": "Persistent directory used for downloaded model weights and cached runtime assets.",
+        }
+
+        def _info_button(self, help_text: str):
+            button = Gtk.Button(label="ⓘ")
+            button.add_css_class("flat")
+            button.set_tooltip_text("More information")
+            button.set_valign(Gtk.Align.CENTER)
+            popover = Gtk.Popover()
+            popover.set_child(Gtk.Label(label=help_text, wrap=True, max_width_chars=58, margin_top=12, margin_bottom=12, margin_start=14, margin_end=14))
+            popover.set_parent(button)
+            button.connect("clicked", lambda *_: popover.popup())
+            return button
+
         def _field(self, label: str, widget, hint: str | None = None):
             wrap = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=5)
+            heading = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=6)
             name = Gtk.Label(label=label, xalign=0)
             name.add_css_class("s2d-muted")
-            wrap.append(name)
+            name.set_hexpand(True)
+            heading.append(name)
+            help_text = FIELD_HELP.get(label)
+            if help_text:
+                heading.append(self._info_button(help_text))
+            wrap.append(heading)
             wrap.append(widget)
             if hint:
                 note = Gtk.Label(label=hint, xalign=0, wrap=True)
@@ -679,6 +742,25 @@ def main() -> int:
             widget.set_value(value)
             widget.set_numeric(True)
             return widget
+
+        def _seed_entry(self, placeholder="Blank = random; enter an integer for a reproducible run"):
+            widget = Gtk.Entry()
+            widget.set_placeholder_text(placeholder)
+            widget.set_hexpand(True)
+            return widget
+
+        @staticmethod
+        def _seed_value(widget) -> int:
+            text = widget.get_text().strip()
+            if not text:
+                return secrets.randbelow(2_147_483_648)
+            try:
+                value = int(text)
+            except ValueError as exc:
+                raise ValueError("Seed must be blank or an integer between 0 and 2147483647.") from exc
+            if not 0 <= value <= 2_147_483_647:
+                raise ValueError("Seed must be between 0 and 2147483647.")
+            return value
 
         def _text_view(self, placeholder="", height=90):
             view = Gtk.TextView()
@@ -863,7 +945,7 @@ def main() -> int:
             self.anim_ai_settings_card = ai_settings
             ai_grid = Gtk.Grid(column_spacing=14, row_spacing=8)
             self.anim_ai_steps = self._spin(20, 50, 30, 5)
-            self.anim_ai_seed = self._spin(0, 2147483647, 2026, 1)
+            self.anim_ai_seed = self._seed_entry()
             ai_grid.attach(self._field("Wan inference steps", self.anim_ai_steps), 0, 0, 1, 1)
             ai_grid.attach(self._field("Generation seed", self.anim_ai_seed), 1, 0, 1, 1)
             ai_settings.append(ai_grid)
@@ -984,8 +1066,14 @@ def main() -> int:
             ))
             parts_row.append(parts_choose)
             parts_card.append(parts_row)
+            manifest_expander = Gtk.Expander(label="Advanced · custom part-to-bone mapping")
+            manifest_expander.set_expanded(False)
+            manifest_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
             self.anim_part_manifest = self._text_view(default_part_manifest("Humanoid"), 170)
-            parts_card.append(self._field("Part manifest · filenames, bones, pivots and draw order", self.anim_part_manifest))
+            manifest_box.append(self._field("Part manifest · filenames, bones, pivots and draw order", self.anim_part_manifest))
+            manifest_box.append(Gtk.Label(label="Standard anatomy templates supply the default mapping. Edit this JSON only when the supplied body-part names, bones, pivots, or draw order need customization.", xalign=0, wrap=True))
+            manifest_expander.set_child(manifest_box)
+            parts_card.append(manifest_expander)
             validate_parts = Gtk.Button(label="Validate parts and preview rest pose")
             validate_parts.set_halign(Gtk.Align.START)
             validate_parts.connect("clicked", self._validate_animation_parts)
@@ -1016,7 +1104,7 @@ def main() -> int:
                 "Behind original (transparent sprite)",
             )
             self.reconstruction_steps = self._spin(10, 50, 25)
-            self.reconstruction_seed = self._spin(0, 2147483647, 4321)
+            self.reconstruction_seed = self._seed_entry()
             recon_grid.attach(self._field("Compositing", self.reconstruction_composite), 0, 0, 1, 1)
             recon_grid.attach(self._field("Inference steps", self.reconstruction_steps), 1, 0, 1, 1)
             recon_grid.attach(self._field("Seed", self.reconstruction_seed), 0, 1, 1, 1)
@@ -1224,7 +1312,7 @@ def main() -> int:
             self.mocap_output_engine = self._dropdown(["Rig retarget (local)", "AI pose-guided (Wan Control)"], "Rig retarget (local)")
             self.mocap_ai_steps = self._spin(10, 50, 30, 5)
             self.mocap_ai_guidance = self._spin(1, 10, 5.0, .5)
-            self.mocap_ai_seed = self._spin(0, 2147483647, 2026)
+            self.mocap_ai_seed = self._seed_entry()
             grid.attach(self._field("Motion timing", self.mocap_loop_mode), 0, 5, 1, 1)
             grid.attach(self._field("Loop correction window", self.mocap_loop_blend), 1, 5, 1, 1)
             grid.attach(self._field("Sprite animation engine", self.mocap_output_engine), 0, 6, 2, 1)
@@ -1438,7 +1526,7 @@ def main() -> int:
             correct_loop = self.mocap_loop_correct.get_active()
             loop_blend_frames = self.mocap_loop_blend.get_value_as_int()
             inference_steps = self.mocap_ai_steps.get_value_as_int()
-            seed = self.mocap_ai_seed.get_value_as_int()
+            seed = self._seed_value(self.mocap_ai_seed)
             guidance_scale = self.mocap_ai_guidance.get_value()
             negative_prompt = self._text(self.mocap_ai_negative_prompt)
 
@@ -1504,7 +1592,7 @@ def main() -> int:
             grid.set_column_homogeneous(True)
             self.level_rooms = self._spin(1, 64, 8)
             self.level_engine = self._dropdown(LEVEL_ENGINES, LEVEL_ENGINES[-1])
-            self.level_seed = self._spin(0, 2147483647, 2026)
+            self.level_seed = self._seed_entry()
             grid.attach(self._field("Room count (max 64)", self.level_rooms), 0, 0, 1, 1)
             grid.attach(self._field("Godot export target", self.level_engine), 1, 0, 1, 1)
             grid.attach(self._field("Biome seed", self.level_seed), 0, 1, 1, 1)
@@ -2022,7 +2110,7 @@ def main() -> int:
                 "middle_image_path": self.ai_middle_keyframe_path if selected_mode == "AI image-to-video" else None,
                 "final_image_path": self.ai_final_keyframe_path if selected_mode == "AI image-to-video" else None,
                 "inference_steps": self.anim_ai_steps.get_value_as_int() if selected_mode == "AI image-to-video" else 30,
-                "seed": self.anim_ai_seed.get_value_as_int() if selected_mode == "AI image-to-video" else 2026,
+                "seed": self._seed_value(self.anim_ai_seed) if selected_mode == "AI image-to-video" else secrets.randbelow(2_147_483_648),
                 "part_files": list(self.manual_part_paths),
                 "part_manifest_text": self._text(self.anim_part_manifest),
                 "rig_profile": self._dropdown_value(self.anim_rig),
@@ -2046,7 +2134,7 @@ def main() -> int:
                 "reconstruction_prompt": self._text(self.reconstruction_prompt),
                 "reconstruction_composite_mode": self._dropdown_value(self.reconstruction_composite),
                 "reconstruction_steps": self.reconstruction_steps.get_value_as_int(),
-                "reconstruction_seed": self.reconstruction_seed.get_value_as_int(),
+                "reconstruction_seed": self._seed_value(self.reconstruction_seed),
                 "prop_image_path": self.prop_image_path,
                 "prop_handling": self._dropdown_value(self.prop_handling),
                 "prop_grip_x": self.prop_grip_x.get_value(),
@@ -2089,7 +2177,7 @@ def main() -> int:
             options = {
                 "room_count": self.level_rooms.get_value_as_int(),
                 "target_engine": self._dropdown_value(self.level_engine),
-                "seed": self.level_seed.get_value_as_int(),
+                "seed": self._seed_value(self.level_seed),
                 "biome_notes": self._text(self.level_notes),
                 "generate_environment_art": self.level_art.get_active(),
                 "art_strategy": self._dropdown_value(self.level_art_strategy),

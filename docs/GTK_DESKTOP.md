@@ -160,7 +160,7 @@ The Google Colab path remains `Soñar2D Generator_AI_Colab.ipynb`. Neither path 
 After importing a character image, the editor first fits a starter rig to the visible alpha/content bounds. Choose **Auto-rig from character image** to run the optional MediaPipe Pose Landmarker on a humanoid still image. It maps detected body landmarks into normalized image coordinates, then shows the result in the draggable canvas. Pose detection can fail on stylized, heavily occluded, non-human, or cropped artwork; in that case the app falls back to an image-bounds-fitted template and asks you to review it. The visual canvas remains editable at all times. Enable **Advanced: edit rig as JSON** only when you want direct text editing, then apply the JSON back to the canvas.
 
 
-## Animation engine selection (v0.24.1)
+## Animation engine selection (v0.24.2)
 
 The Animation Studio changes its input cards when you select an engine. **AI image-to-video** shows a required start sprite, optional middle/final images and local Wan settings. **Layered skeletal animation** hides the start-sprite picker and requires the full set of registered transparent PNG part layers (or a ZIP), a manifest, validation and a rest-pose preview. The AI keyframe card and model settings are hidden outside AI mode. Rig, reconstruction, props, mount and foliage cards are shown only for modes that use them.
 

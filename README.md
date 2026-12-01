@@ -23,14 +23,14 @@ Soñar2D Generator provides three execution paths: a **native GTK4/libadwaita de
 
 The project is a content-creation toolkit, not a finished game engine. Generated art, masks, animation, collisions, and gameplay scripts should be reviewed and edited before production use.
 
-## Two explicit animation engines (v0.24.1 source)
+## Two explicit animation engines (v0.24.2 source)
 
 - **AI image-to-video:** upload one start sprite and optionally add a middle and final keyframe. The local Wan2.1-Fun backend conditions on start/end images; a supplied middle keyframe is handled as two connected generation passes and restored at its exact frame index. AI inference requires a supported accelerator (NVIDIA CUDA, compatible AMD ROCm, or Apple Silicon MPS where the installed PyTorch/DiffSynth stack supports the selected model) and a first-run model download; it never silently falls back to CPU. No hosted AI API, credits or application generation quotas are used.
 - **Layered skeletal animation:** upload every moving body part as its own transparent RGBA PNG (or one ZIP), using identical full-canvas dimensions and pixel registration. Edit the part manifest, validate the files and inspect the rest-pose composite before generating. The output ZIP includes the individual animated part frames and one sprite sheet per part. This is rigid pivot-based segment animation, not weighted mesh deformation; split every joint that needs to bend.
 
 The previous one-image automatic layer extraction remains available as **Pose-guided 2D rig**. The engine selector dynamically changes the GTK and Gradio input forms. See [`docs/TWO_ENGINE_WORKFLOW.md`](docs/TWO_ENGINE_WORKFLOW.md).
 
-**Release status:** v0.24.1 is the **Public Alpha**. The tag-triggered GitHub Actions workflow publishes it as a prerelease. Because prereleases do not replace the repository’s latest stable-release pointer, use the version-specific download link below.
+**Release status:** v0.24.2 is the **Public Alpha**. The tag-triggered GitHub Actions workflow publishes it as a prerelease. Because prereleases do not replace the repository’s latest stable-release pointer, use the version-specific download link below.
 
 ## System requirements
 
@@ -65,9 +65,9 @@ The `.deb` package resolves its Debian/Ubuntu system dependencies through `apt`,
 
 ## Official Linux executable package (Debian/Ubuntu amd64)
 
-The Public Alpha Linux build is distributed as an installable `.deb` package. Download `sonar2d-generator_0.24.1_amd64.deb` from the [Soñar2D Generator v0.24.1 GitHub prerelease](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/tag/v0.24.1). It installs a launcher command (`sonar2d-generator`) and a GNOME application-menu entry. The package contains the Soñar2D application and native desktop metadata; the first launch prepares a Soñar2D-managed Python runtime in the application-data area and installs dependencies from a wheel bundled with the installer. **PyTorch and model weights are not bundled; graphics runtimes are not bundled either** because CPU, NVIDIA CUDA, AMD ROCm, and optional graphics compute runtimes differ by hardware and driver version, and model weights can be several gigabytes.
+The Public Alpha Linux build is distributed as an installable `.deb` package. Download `sonar2d-generator_0.24.1_amd64.deb` from the [Soñar2D Generator v0.24.2 GitHub prerelease](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/tag/v0.24.2). It installs a launcher command (`sonar2d-generator`) and a GNOME application-menu entry. The package contains the Soñar2D application and native desktop metadata; the first launch prepares a Soñar2D-managed Python runtime in the application-data area and installs dependencies from a wheel bundled with the installer. **PyTorch and model weights are not bundled; graphics runtimes are not bundled either** because CPU, NVIDIA CUDA, AMD ROCm, and optional graphics compute runtimes differ by hardware and driver version, and model weights can be several gigabytes.
 
-Download the [Debian/Ubuntu amd64 installer](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/download/v0.24.1/sonar2d-generator_0.24.1_amd64.deb). The release also includes a source archive, SHA-256 checksums, and a release audit. Use the explicit v0.24.1 URL: prereleases are not selected by GitHub’s `/releases/latest/download/` endpoint.
+Download the [Debian/Ubuntu amd64 installer](https://github.com/STARFALLS-STUDIOS/Sonar2D-Generator/releases/download/v0.24.1/sonar2d-generator_0.24.1_amd64.deb). The release also includes a source archive, SHA-256 checksums, and a release audit. Use the explicit v0.24.2 URL: prereleases are not selected by GitHub’s `/releases/latest/download/` endpoint.
 
 Install it on Ubuntu/Debian amd64 with:
 
@@ -103,7 +103,11 @@ To rebuild the Debian package from source:
 scripts/build_linux_deb.sh
 ```
 
-The package appears in `dist/`. Pushing a matching version tag (for this release, `v0.24.1`) triggers `.github/workflows/release-linux.yml`. It verifies that the tag matches `pyproject.toml`, runs the release test suite, builds the `.deb` and source archive, creates SHA-256 checksums, and publishes a GitHub **Public Alpha prerelease**. You do not need to create a second release manually.
+The package appears in `dist/`. Pushing a matching version tag (for this release, `v0.24.2`) triggers `.github/workflows/release-linux.yml`. It verifies that the tag matches `pyproject.toml`, runs the release test suite, builds the `.deb` and source archive, creates SHA-256 checksums, and publishes a GitHub **Public Alpha prerelease**. You do not need to create a second release manually.
+
+## Current development build
+
+**v0.24.2 is an untagged development build.** The current public GitHub release remains v0.24.1 until v0.24.2 is intentionally tagged and published. A locally built Debian package from this source is named `sonar2d-generator_0.24.2_amd64.deb`.
 
 ## Quick start: native GTK desktop application
 

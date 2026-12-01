@@ -1,11 +1,6 @@
 from __future__ import annotations
 
 import re
-
-try:
-    import tomllib
-except ModuleNotFoundError:  # Python 3.10
-    import tomli as tomllib
 from pathlib import Path
 
 import pytest
@@ -64,7 +59,7 @@ def test_runtime_bootstrap_never_uses_sudo_or_runs_pip_as_root():
 
 def test_readme_documents_the_real_deb_and_not_a_self_contained_offline_bundle():
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "sonar2d-generator_0.24.1_amd64.deb" in readme
+    assert "sonar2d-generator_0.24.2_amd64.deb" in readme
     assert "releases/download/v0.24.1/sonar2d-generator_0.24.1_amd64.deb" in readme
     assert "PyTorch and model weights are not bundled" in readme
     assert "Windows packaging" in readme
@@ -150,6 +145,7 @@ def test_requirements_files_never_build_numpy_or_opencv_from_source():
 
 
 def test_default_ai_extra_does_not_pull_torch_or_accelerate():
+    import tomllib
     pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     ai_extra = pyproject["project"]["optional-dependencies"]["ai"]
     assert not any(dep.lower().startswith(("torch", "accelerate")) for dep in ai_extra)
